@@ -201,8 +201,35 @@ function App() {
   }
 
   const handleApprove = (id) => {
+    const approvedEntry = verificationList.find((entry) => entry.id === id)
+    if (!approvedEntry) return
+
     setVerificationList((current) => current.filter((entry) => entry.id !== id))
-    setAlumni((current) => current.map((person) => (person.name === 'Homo Sapien' ? { ...person, status: 'Verified' } : person)))
+    setAlumni((current) => {
+      const normalizedEntryName = approvedEntry.name.trim().toLowerCase()
+      const existingIndex = current.findIndex(
+        (person) => person.name.trim().toLowerCase() === normalizedEntryName
+      )
+
+      if (existingIndex >= 0) {
+        return current.map((person, index) =>
+          index === existingIndex ? { ...person, status: 'Verified' } : person
+        )
+      }
+
+      return [
+        ...current,
+        {
+          id: Date.now(),
+          name: approvedEntry.name,
+          program: approvedEntry.program,
+          year: approvedEntry.year,
+          company: 'No current job',
+          role: 'Graduate',
+          status: 'Verified',
+        },
+      ]
+    })
   }
 
   const handleReject = (id) => {
@@ -253,9 +280,12 @@ function App() {
   return (
     <div className="frontend">
       <header className="topbar">
-        <div className="topbar__brand-column">
-          <h1 className="topbar__brand-kicker">WMSU</h1>
-          <h2 className="topbar__title">Alumni Tracker</h2>
+        <div className="topbar__brand" aria-label="WMSU Alumni brand">
+          <div className="topbar__brand-mark" aria-hidden="true">W</div>
+          <div className="topbar__brand-copy">
+            <span className="topbar__brand-kicker">WMSU</span>
+            <span className="topbar__title">Alumni</span>
+          </div>
         </div>
 
         <div className="topbar__navigation-group">
@@ -271,6 +301,7 @@ function App() {
               </button>
             ))}
           </nav>
+          <button className="topbar__more" type="button" aria-label="More options">⋯</button>
         </div>
       </header>
 
