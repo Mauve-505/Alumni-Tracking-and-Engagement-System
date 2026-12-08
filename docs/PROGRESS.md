@@ -52,4 +52,4 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 |---|---|
 | `4095272` | Baseline before remediation |
 | `6deb55e` | M0-A: migration tracking, env validation, test harness |
-| M0-B | Lint fixes, dependency triage, DB verification, documentation (see `git log`) |
+| `d97d47d` | M0-B: lint fixes, dependency triage, database verification, documentation |
