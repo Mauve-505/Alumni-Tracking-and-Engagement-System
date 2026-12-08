@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./ProfilePage.css";
 import logo from "./assets/wmsu-logo.png";
@@ -74,8 +74,16 @@ export default function ProfilePage() {
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect these frontend states to the actual loading,
   // error, and empty responses from the backend when available.
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  const [isLoading, setIsLoading] = useState(() => {
+    const user = getUser();
+    return Boolean(user && user.profile_id);
+  });
+  const [loadError, setLoadError] = useState(() => {
+    const user = getUser();
+    return user && !user.profile_id
+      ? "Please log out and log in again to load your profile."
+      : null;
+  });
 
   // Profile data states
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
@@ -86,33 +94,33 @@ export default function ProfilePage() {
 
   // Load the logged-in alumni's profile from the backend
   useEffect(() => {
-    let user = null;
-    try {
-      user = JSON.parse(localStorage.getItem("wmsu_user"));
-    } catch {
-      user = null;
-    }
-
+    const user = getUser();
     if (!user) {
       navigate("/login");
       return;
     }
-    if (!user.profile_id) {
-      setLoadError("Please log out and log in again to load your profile.");
-      setIsLoading(false);
-      return;
-    }
+    if (!user.profile_id) return;
 
+    let cancelled = false;
     fetch(`${API_URL}/api/alumni/${user.profile_id}`)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Failed to load profile.");
         const loaded = fromApi(result.data, readExtras());
-        setProfile(loaded);
-        setDraft(loaded);
+        if (!cancelled) {
+          setProfile(loaded);
+          setDraft(loaded);
+        }
       })
-      .catch((err) => setLoadError(err.message || "Could not reach the server."))
-      .finally(() => setIsLoading(false));
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message || "Could not reach the server.");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   const handleChange = (e) => {
@@ -169,12 +177,7 @@ export default function ProfilePage() {
       return;
     }
 
-    let user = null;
-    try {
-      user = JSON.parse(localStorage.getItem("wmsu_user"));
-    } catch {
-      user = null;
-    }
+    const user = getUser();
     if (!user || !user.profile_id) {
       setFeedback({ type: "error", message: "Please log in again to save changes." });
       return;
@@ -306,13 +309,7 @@ export default function ProfilePage() {
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect logout to the backend session or token
   // invalidation mechanism when implementing authentication.
-  const sessionUser = (() => {
-    try {
-      return JSON.parse(localStorage.getItem("wmsu_user"));
-    } catch {
-      return null;
-    }
-  })();
+  const sessionUser = getUser();
 
   const handleLogout = () => {
     try {

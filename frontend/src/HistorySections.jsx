@@ -62,7 +62,7 @@ function payloadFromForm(fields, form) {
 
 function RecordSection({ title, path, fields, profileId, userId, canEdit, emptyText, renderItem }) {
   const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState(null);
   const [error, setError] = useState(null);
   const [editingId, setEditingId] = useState(null); // null | "new" | record id
   const [form, setForm] = useState(blankForm(fields));
@@ -70,6 +70,9 @@ function RecordSection({ title, path, fields, profileId, userId, canEdit, emptyT
   const [version, setVersion] = useState(0);
   const [institutions, setInstitutions] = useState([]);
   const hasInstitutionField = fields.some((f) => f.type === "institution");
+
+  const requestKey = `${profileId}:${path}:${version}`;
+  const loading = loadedKey !== requestKey;
 
   // The university dropdown comes from the database
   useEffect(() => {
@@ -81,7 +84,6 @@ function RecordSection({ title, path, fields, profileId, userId, canEdit, emptyT
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     request(`${API_URL}/api/alumni/${profileId}/${path}`)
       .then((data) => {
         if (!cancelled) {
@@ -93,12 +95,12 @@ function RecordSection({ title, path, fields, profileId, userId, canEdit, emptyT
         if (!cancelled) setError(err.message);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedKey(requestKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [profileId, path, version]);
+  }, [profileId, path, requestKey]);
 
   const startAdd = () => {
     setForm(blankForm(fields));

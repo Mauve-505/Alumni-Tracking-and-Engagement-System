@@ -23,7 +23,7 @@ const EMPTY_TEXT = {
 export default function AdminVerification() {
   const [tab, setTab] = useState("pending"); // "pending" | "verified" | "rejected"
   const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState(null);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -34,13 +34,12 @@ export default function AdminVerification() {
   const [nameFilter, setNameFilter] = useState("");
   const [collegeFilter, setCollegeFilter] = useState("");
 
+  const requestKey = `${tab}|${nameFilter}|${collegeFilter}`;
+  const loading = loadedKey !== requestKey;
+
   useEffect(() => {
     const user = getSessionUser();
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setSelected([]);
-    setRejectingId(null);
 
     const params = new URLSearchParams({ requester_id: user.id });
     if (nameFilter.trim()) params.set("name", nameFilter.trim());
@@ -59,17 +58,34 @@ export default function AdminVerification() {
         if (!cancelled) setError(err.message || "Could not reach the server.");
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadedKey(requestKey);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [tab, nameFilter, collegeFilter]);
+  }, [tab, nameFilter, collegeFilter, requestKey]);
 
   const switchTab = (next) => {
     setTab(next);
     setMessage(null);
+    setError(null);
+    setSelected([]);
+    setRejectingId(null);
+  };
+
+  const changeNameFilter = (value) => {
+    setNameFilter(value);
+    setError(null);
+    setSelected([]);
+    setRejectingId(null);
+  };
+
+  const changeCollegeFilter = (value) => {
+    setCollegeFilter(value);
+    setError(null);
+    setSelected([]);
+    setRejectingId(null);
   };
 
   const changeStatus = async (alum, status, why) => {
@@ -194,11 +210,11 @@ export default function AdminVerification() {
           <input
             type="search"
             value={nameFilter}
-            onChange={(e) => setNameFilter(e.target.value)}
+            onChange={(e) => changeNameFilter(e.target.value)}
             placeholder="Filter by name"
             aria-label="Filter alumni by name"
           />
-          <select value={collegeFilter} onChange={(e) => setCollegeFilter(e.target.value)} aria-label="Filter by college">
+          <select value={collegeFilter} onChange={(e) => changeCollegeFilter(e.target.value)} aria-label="Filter by college">
             <option value="">All colleges</option>
             {COLLEGES.map((college) => <option key={college} value={college}>{college}</option>)}
           </select>

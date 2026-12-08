@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./HomePage.css";
 import logo from "./assets/wmsu-logo.png";
@@ -12,7 +12,18 @@ export default function HomePage() {
   // BACKEND CONNECTION POINT:
   // Groupmates: Supply the authenticated user's name and profile
   // information here when connecting the backend in the future.
-  const [user, setUser] = useState(null);
+  const [user] = useState(() => {
+    try {
+      const storedProfile = localStorage.getItem("wmsu_profile");
+      const storedUser = localStorage.getItem("wmsu_user");
+      if (storedProfile) return JSON.parse(storedProfile);
+      if (storedUser) return JSON.parse(storedUser);
+      return null;
+    } catch {
+      // Storage unavailable or invalid JSON; use neutral state
+      return null;
+    }
+  });
 
   // BACKEND CONNECTION POINT:
   // Groupmates: Replace demonstration news data with published
@@ -31,21 +42,6 @@ export default function HomePage() {
   const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
-    // Attempt to read frontend user/profile data stored from login or profile page
-    try {
-      const storedUser = localStorage.getItem("wmsu_user");
-      const storedProfile = localStorage.getItem("wmsu_profile");
-
-      if (storedProfile) {
-        setUser(JSON.parse(storedProfile));
-      } else if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-    } catch {
-      // Storage unavailable or invalid JSON; use neutral state
-      setUser(null);
-    }
-
     let cancelled = false;
     Promise.all([apiRequest("/api/posts"), apiRequest("/api/events")])
       .then(([posts, events]) => {

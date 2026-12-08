@@ -19,23 +19,28 @@ export default function AlumniDetail() {
   const { id } = useParams();
   const [alum, setAlum] = useState(null);
   const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loadedId, setLoadedId] = useState(null);
+  const loading = loadedId !== id;
   const user = getSessionUser();
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     fetch(`${API_URL}/api/alumni/${id}`)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Failed to load profile.");
-        if (!cancelled) setAlum(result.data);
+        if (!cancelled) {
+          setAlum(result.data);
+          setError(null);
+          setLoadedId(id);
+        }
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message || "Could not reach the server.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setAlum(null);
+          setError(err.message || "Could not reach the server.");
+          setLoadedId(id);
+        }
       });
     return () => {
       cancelled = true;

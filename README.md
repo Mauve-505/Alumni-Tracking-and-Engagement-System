@@ -69,7 +69,20 @@ cd backend
 npm test
 ```
 
-The current smoke test verifies `GET /api/health` over HTTP and does not require a database. Database-backed tests must use a disposable test database, never the development or production database.
+- `health.test.js` runs without a database and checks `GET /api/health` over HTTP.
+- `api-smoke.test.js` exercises core public endpoints only when `DATABASE_URL` points to a database whose name ends with `_test`; otherwise it is skipped.
+
+```powershell
+$env:DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/alumni_test"
+npm test
+```
+
+Never point the smoke test at a development or production database. The `_test` suffix guard is intentional.
+
+## Known limitations
+
+- The backend has two moderate npm advisories in the dev-only `nodemon` → `minimatch` chain. npm's only offered fix downgrades `nodemon`, so it was intentionally not applied. These packages are not part of the production runtime.
+- Frontend dependencies currently report 0 vulnerabilities.
 
 ## Database migrations
 
