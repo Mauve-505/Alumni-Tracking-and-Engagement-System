@@ -1,6 +1,8 @@
 const pool = require('../config/db');
 const { checkAdmin } = require('../utils/access');
 const { logAction } = require('../utils/audit');
+const EMPLOYMENT_STATUSES = ['employed', 'self_employed', 'unemployed', 'further_study'];
+const STATUSES = ['pending', 'verified', 'rejected'];
 
 exports.getPending = async (req, res) => {
   try {
@@ -10,11 +12,15 @@ exports.getPending = async (req, res) => {
     const result = await pool.query(
       `SELECT p.id, p.user_id, u.email, p.first_name, p.last_name,
               p.graduation_year, p.program, p.college, p.employment_status,
-              (p.certificate_url IS NOT NULL) AS has_certificate, p.status, p.created_at
+              (p.certificate_url IS NOT NULL) AS has_certificate, p.status, p.created_at,
+              GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (NOW() - p.created_at)) / 86400))::int AS days_waiting
        FROM alumni_profiles p
        JOIN users u ON u.id = p.user_id
        WHERE p.status = 'pending' AND u.role = 'alumni'
+         AND ($1::text IS NULL OR (p.first_name || ' ' || p.last_name) ILIKE '%' || $1 || '%')
+         AND ($2::text IS NULL OR p.college = $2)
        ORDER BY p.created_at DESC`
+      , [req.query.name || null, req.query.college || null]
     );
     res.json({ data: result.rows });
   } catch (err) {
@@ -208,6 +214,94 @@ exports.getDashboard = async (req, res) => {
         total_posts: posts.rows[0].total,
       },
     });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.getRecords = async (req, res) => {
+  const { requester_id, search, college, status, employment_status } = req.query;
+  if (status && !STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status must be one of: ${STATUSES.join(', ')}` });
+  }
+  if (employment_status && employment_status !== '__unspecified__' && !EMPLOYMENT_STATUSES.includes(employment_status)) {
+    return res.status(400).json({ error: `employment_status must be one of: ${EMPLOYMENT_STATUSES.join(', ')}` });
+  }
+  try {
+    const access = await checkAdmin(requester_id);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+    const values = [];
+    const conditions = ["u.role = 'alumni'"];
+    if (search) {
+      values.push(`%${search}%`);
+      conditions.push(`(p.first_name ILIKE $${values.length} OR p.last_name ILIKE $${values.length} OR u.email ILIKE $${values.length})`);
+    }
+    if (college) {
+      if (college === '__unspecified__') {
+        conditions.push("(p.college IS NULL OR p.college = '')");
+      } else {
+        values.push(college);
+        conditions.push(`p.college = $${values.length}`);
+      }
+    }
+    if (status) {
+      values.push(status);
+      conditions.push(`p.status = $${values.length}`);
+    }
+    if (employment_status) {
+      if (employment_status === '__unspecified__') {
+        conditions.push('p.employment_status IS NULL');
+      } else {
+        values.push(employment_status);
+        conditions.push(`p.employment_status = $${values.length}`);
+      }
+    }
+    const result = await pool.query(
+      `SELECT p.id, p.user_id, u.email, p.first_name, p.last_name, p.college,
+              p.program, p.graduation_year, p.employment_status, p.phone,
+              p.status, p.created_at
+       FROM alumni_profiles p JOIN users u ON u.id = p.user_id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY p.last_name, p.first_name`,
+      values
+    );
+    res.json({ data: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.deleteRecord = async (req, res) => {
+  const { id } = req.params;
+  const { requester_id } = req.body;
+  if (!/^\d+$/.test(String(id))) return res.status(400).json({ error: 'Invalid profile id' });
+  try {
+    const access = await checkAdmin(requester_id);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const profile = await client.query(
+        `SELECT p.user_id FROM alumni_profiles p
+         JOIN users u ON u.id = p.user_id
+         WHERE p.id = $1 AND u.role = 'alumni' FOR UPDATE`,
+        [id]
+      );
+      if (!profile.rows.length) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'Alumni record not found' });
+      }
+      await client.query('DELETE FROM users WHERE id = $1', [profile.rows[0].user_id]);
+      await client.query('COMMIT');
+      res.json({ data: { deleted: true, profile_id: Number(id) } });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

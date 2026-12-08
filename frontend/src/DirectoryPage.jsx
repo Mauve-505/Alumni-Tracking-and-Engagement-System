@@ -7,8 +7,13 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const EMPTY_FILTERS = { name: "", year: "", program: "", college: "", employment_status: "" };
 
+function initialFilters() {
+  const params = new URLSearchParams(window.location.search);
+  return { ...EMPTY_FILTERS, college: params.get("college") || "", employment_status: params.get("employment_status") || "" };
+}
+
 export default function DirectoryPage() {
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useState(initialFilters);
   const [alumni, setAlumni] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

@@ -14,6 +14,7 @@ import {
   getDepartmentsByCollege,
 } from "./wmsuData.js";
 import { submitSurveyCensus } from "./contentStore.js";
+import { apiRequest, getSessionUser } from "./api.js";
 
 /**
  * WMSU ALUMNI SURVEY & CENSUS SECTION
@@ -178,7 +179,7 @@ export default function AlumniSurveyPage() {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validateForm();
 
@@ -192,6 +193,7 @@ export default function AlumniSurveyPage() {
     // Groupmates: Connect to POST /api/alumni/survey-census
     // with the validated payload below:
     const payload = {
+      requester_id: getSessionUser()?.id,
       full_name: `${formData.firstName} ${formData.middleName ? formData.middleName + " " : ""}${formData.lastName}`.trim(),
       first_name: formData.firstName,
       middle_name: formData.middleName,
@@ -209,10 +211,20 @@ export default function AlumniSurveyPage() {
       feedback: formData.feedbackSuggestions,
     };
 
-    submitSurveyCensus(payload);
-    setSubmittedData(payload);
-    setIsSubmitted(true);
-    window.scrollTo({ top: 120, behavior: "smooth" });
+    try {
+      await apiRequest("/api/alumni/survey-census", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      submitSurveyCensus(payload);
+      setSubmittedData(payload);
+      setIsSubmitted(true);
+      window.scrollTo({ top: 120, behavior: "smooth" });
+    } catch (error) {
+      setErrors({ submit: error.message || "Could not submit the census." });
+      window.scrollTo({ top: 300, behavior: "smooth" });
+    }
   };
 
   const handleReset = () => {
@@ -635,6 +647,7 @@ export default function AlumniSurveyPage() {
 
             {/* SUBMIT BUTTON ROW */}
             <div className="census-submit-wrap">
+              {errors.submit && <span className="census-field-error">{errors.submit}</span>}
               <button
                 type="button"
                 className="census-btn-reset"

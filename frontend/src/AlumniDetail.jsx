@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import "./ProfilePage.css";
 import { CareerHistory, EducationHistory } from "./HistorySections.jsx";
+import AchievementsSection from "./AchievementsSection.jsx";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -114,6 +115,7 @@ export default function AlumniDetail() {
             <div style={{ marginTop: 24 }}>
               <CareerHistory profileId={alum.id} userId={user?.id} canEdit={canEdit} />
               <EducationHistory profileId={alum.id} userId={user?.id} canEdit={canEdit} />
+              <AchievementsSection profileId={alum.id} />
             </div>
           </>
         )}

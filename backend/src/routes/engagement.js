@@ -14,6 +14,7 @@ router.patch('/events/:id', engagement.updateEvent);
 router.delete('/events/:id', engagement.deleteEvent);
 router.post('/events/:id/rsvp', engagement.submitRsvp);
 router.get('/events/:id/rsvps', engagement.listRsvps);
+router.patch('/events/:id/attendance', engagement.markAttendance);
 router.get('/admin/rsvps', engagement.listRsvps);
 
 module.exports = router;

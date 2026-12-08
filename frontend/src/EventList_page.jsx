@@ -877,9 +877,9 @@ export function EventListPage({ onNavigate, showToast }) {
                             }}
                             onClick={() => handleRsvpAction(event, "going")}
                             aria-pressed={isUserGoing}
-                            title={isUserGoing ? "Click to cancel RSVP" : "Click to RSVP"}
+                            title={isUserGoing ? "Click to cancel attendance" : "Click to attend"}
                           >
-                            {isUserGoing ? "✓ Going" : isUserMaybe ? "? Maybe" : "RSVP"}
+                            {isUserGoing ? "✓ Going" : isUserMaybe ? "? Maybe" : "Attend"}
                           </button>
                         </div>
 

@@ -117,7 +117,7 @@ export default function HomePage() {
     (user?.email ? user.email.split("@")[0] : null);
 
   const greetingTitle = userName
-    ? `Welcome back, ${userName}!`
+    ? `Welcome, ${userName}!`
     : "Welcome to WMSU Alumni Portal";
 
   return (
@@ -290,7 +290,7 @@ export default function HomePage() {
                       className="event_details_btn"
                       onClick={() => navigate("/Eventlist_page")}
                     >
-                      Details &amp; RSVP &rarr;
+                      Details &amp; Attend &rarr;
                     </button>
                   </div>
                 </div>

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import "./ProfilePage.css";
 import logo from "./assets/wmsu-logo.png";
 import { CareerHistory, EducationHistory } from "./HistorySections.jsx";
+import AchievementsSection from "./AchievementsSection.jsx";
 import { COLLEGES as WMSU_COLLEGES, EMPLOYMENT_STATUSES, employmentLabel } from "./colleges.js";
 
 // Baseline demonstration profile data if not present in browser storage
@@ -810,6 +811,7 @@ export default function ProfilePage() {
           <div style={{ marginTop: 24 }}>
             <CareerHistory profileId={sessionUser.profile_id} userId={sessionUser.id} canEdit />
             <EducationHistory profileId={sessionUser.profile_id} userId={sessionUser.id} canEdit />
+            <AchievementsSection profileId={sessionUser.profile_id} />
           </div>
         )}
 

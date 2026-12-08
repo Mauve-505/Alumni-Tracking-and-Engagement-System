@@ -51,6 +51,7 @@
 
 .adm_bars { display: flex; flex-direction: column; gap: 10px; }
 .adm_bar_row { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 12px; }
+.adm_bar_row.wide_label { grid-template-columns: 220px 1fr 32px; }
 .adm_bar_label { color: var(--muted); font-size: 13px; }
 .adm_bar_track { background: #eef0f4; border-radius: 6px; height: 14px; overflow: hidden; }
 .adm_bar_fill { background: var(--crimson); height: 100%; border-radius: 6px; }
@@ -81,4 +82,5 @@
 @media (max-width: 760px) {
   .adm_columns { grid-template-columns: 1fr; }
   .adm_row { flex-direction: column; align-items: flex-start; }
+  .adm_bar_row.wide_label { grid-template-columns: minmax(140px, 38%) 1fr 24px; gap: 8px; }
 }

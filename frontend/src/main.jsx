@@ -15,10 +15,12 @@ import AlumniDetail from './AlumniDetail.jsx';
 import Phase2Register from './phase2register.jsx';
 import Phase3Register from './phase3register.jsx';
 import RequireAdmin from './admin/Requireadmin.jsx';
-import AdminDashboard from './admin/Admindashboard.jsx';
-import AdminVerification from './admin/Adminverification.jsx';
+import AdminDashboard from './admin/Adminverification.jsx';
+import AdminVerification from './admin/Admindashboard.jsx';
 import AdminContentManagement from './admin/AdminContentManagement.jsx';
 import AlumniSurveyPage from './AlumniSurveyPage.jsx';
+import AdminRecords from './admin/AdminRecords.jsx';
+import AdminSurveys from './admin/AdminSurveys.jsx';
 
 import './index.css';
 
@@ -61,6 +63,8 @@ createRoot(document.getElementById('root')).render(
             </RequireAdmin>
           }
         />
+        <Route path="/admin/records" element={<RequireAdmin><AdminRecords /></RequireAdmin>} />
+        <Route path="/admin/surveys" element={<RequireAdmin><AdminSurveys /></RequireAdmin>} />
         <Route path="/Eventlist_page" element={<Events />} />
         <Route path="/events" element={<Events />} />
         <Route path="/NewsAndUpdates_page" element={<News />} />

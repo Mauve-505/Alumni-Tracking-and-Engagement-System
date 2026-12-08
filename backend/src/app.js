@@ -8,6 +8,8 @@ const adminRoutes = require('./routes/admin');
 const engagementRoutes = require('./routes/engagement');
 const uploadRoutes = require('./routes/uploads');
 const institutionRoutes = require('./routes/institutions');
+const achievementRoutes = require('./routes/achievements');
+const surveyRoutes = require('./routes/surveys');
 const path = require('path');
 
 
@@ -34,6 +36,8 @@ app.use('/api', adminRoutes);
 app.use('/api', engagementRoutes);
 app.use('/api', uploadRoutes);
 app.use('/api/institutions', institutionRoutes);
+app.use('/api', achievementRoutes);
+app.use('/api', surveyRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });

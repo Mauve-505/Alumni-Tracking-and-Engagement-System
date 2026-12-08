@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
 import "./Admin.css";
-import { employmentLabel } from "../colleges.js";
+import { COLLEGES, employmentLabel } from "../colleges.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -31,6 +31,8 @@ export default function AdminVerification() {
   const [rejectingId, setRejectingId] = useState(null);
   const [reason, setReason] = useState("");
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [nameFilter, setNameFilter] = useState("");
+  const [collegeFilter, setCollegeFilter] = useState("");
 
   useEffect(() => {
     const user = getSessionUser();
@@ -40,10 +42,12 @@ export default function AdminVerification() {
     setSelected([]);
     setRejectingId(null);
 
-    const url =
-      tab === "pending"
-        ? `${API_URL}/api/admin/pending?requester_id=${user.id}`
-        : `${API_URL}/api/alumni?requester_id=${user.id}&status=${tab}`;
+    const params = new URLSearchParams({ requester_id: user.id });
+    if (nameFilter.trim()) params.set("name", nameFilter.trim());
+    if (collegeFilter) params.set("college", collegeFilter);
+    const url = tab === "pending"
+      ? `${API_URL}/api/admin/pending?${params}`
+      : `${API_URL}/api/alumni?${params}&status=${tab}`;
 
     fetch(url)
       .then(async (res) => {
@@ -61,7 +65,7 @@ export default function AdminVerification() {
     return () => {
       cancelled = true;
     };
-  }, [tab]);
+  }, [tab, nameFilter, collegeFilter]);
 
   const switchTab = (next) => {
     setTab(next);
@@ -174,6 +178,8 @@ export default function AdminVerification() {
           <Link to="/admin" className="adm_tab">Dashboard</Link>
           <Link to="/admin/content" className="adm_tab">Content Management</Link>
           <Link to="/admin/verification" className="adm_tab active">Verification</Link>
+          <Link to="/admin/records" className="adm_tab">Alumni Records</Link>
+          <Link to="/admin/surveys" className="adm_tab">Surveys</Link>
         </nav>
 
         <div className="adm_switch">
@@ -182,6 +188,20 @@ export default function AdminVerification() {
               {t[0].toUpperCase() + t.slice(1)}
             </button>
           ))}
+        </div>
+
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
+          <input
+            type="search"
+            value={nameFilter}
+            onChange={(e) => setNameFilter(e.target.value)}
+            placeholder="Filter by name"
+            aria-label="Filter alumni by name"
+          />
+          <select value={collegeFilter} onChange={(e) => setCollegeFilter(e.target.value)} aria-label="Filter by college">
+            <option value="">All colleges</option>
+            {COLLEGES.map((college) => <option key={college} value={college}>{college}</option>)}
+          </select>
         </div>
 
         {message && <p className="adm_success">{message}</p>}
@@ -235,6 +255,11 @@ export default function AdminVerification() {
                 {tab === "pending" && (
                   <span className="adm_meta">
                     {a.has_certificate ? "Certificate uploaded" : "No certificate uploaded yet"}
+                  </span>
+                )}
+                {tab === "pending" && a.created_at && (
+                  <span className="adm_meta">
+                    Waiting {a.days_waiting} day(s)
                   </span>
                 )}
               </div>

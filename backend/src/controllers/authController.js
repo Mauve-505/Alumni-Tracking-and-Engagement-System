@@ -57,7 +57,7 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email || !password) {
+  if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
 
@@ -67,7 +67,7 @@ exports.login = async (req, res) => {
        FROM users u
        LEFT JOIN alumni_profiles p ON p.user_id = u.id
        WHERE u.email = $1`,
-      [email]
+      [email.trim().toLowerCase()]
     );
     const user = result.rows[0];
 

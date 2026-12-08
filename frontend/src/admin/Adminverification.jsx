@@ -16,6 +16,8 @@ function getSessionUser() {
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
+  const [activity, setActivity] = useState([]);
+  const [activityError, setActivityError] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -41,6 +43,17 @@ export default function AdminDashboard() {
     };
   }, []);
 
+  useEffect(() => {
+    const user = getSessionUser();
+    fetch(`${API_URL}/api/admin/audit-log?requester_id=${user.id}&limit=10`)
+      .then(async (res) => {
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || "Failed to load activity.");
+        setActivity(result.data);
+      })
+      .catch((err) => setActivityError(err.message || "Could not load activity."));
+  }, []);
+
   const maxPerYear = stats ? Math.max(1, ...stats.alumni_per_year.map((y) => y.count)) : 1;
 
   return (
@@ -53,6 +66,8 @@ export default function AdminDashboard() {
           <Link to="/admin" className="adm_tab active">Dashboard</Link>
           <Link to="/admin/content" className="adm_tab">Content Management</Link>
           <Link to="/admin/verification" className="adm_tab">Verification</Link>
+          <Link to="/admin/records" className="adm_tab">Alumni Records</Link>
+          <Link to="/admin/surveys" className="adm_tab">Surveys</Link>
         </nav>
 
         {loading && <p className="adm_muted">Loading dashboard...</p>}
@@ -155,8 +170,8 @@ export default function AdminDashboard() {
               ) : (
                 <div className="adm_bars">
                   {stats.by_college.map((c) => (
-                    <div key={c.college} className="adm_bar_row">
-                      <span className="adm_bar_label" style={{ minWidth: 220 }}>{c.college}</span>
+                    <div key={c.college} className="adm_bar_row wide_label">
+                      <Link className="adm_bar_label" to={`/admin/records?college=${encodeURIComponent(c.college === "Not specified" ? "__unspecified__" : c.college)}`}>{c.college}</Link>
                       <div className="adm_bar_track">
                         <div
                           className="adm_bar_fill"
@@ -177,10 +192,10 @@ export default function AdminDashboard() {
               ) : (
                 <div className="adm_bars">
                   {stats.by_employment_status.map((e) => (
-                    <div key={e.employment_status} className="adm_bar_row">
-                      <span className="adm_bar_label" style={{ minWidth: 220 }}>
+                    <div key={e.employment_status} className="adm_bar_row wide_label">
+                      <Link className="adm_bar_label" to={`/admin/records?employment_status=${encodeURIComponent(e.employment_status === "not_specified" ? "__unspecified__" : e.employment_status)}`}>
                         {e.employment_status === "not_specified" ? "Not specified" : employmentLabel(e.employment_status)}
-                      </span>
+                      </Link>
                       <div className="adm_bar_track">
                         <div
                           className="adm_bar_fill"
@@ -192,6 +207,23 @@ export default function AdminDashboard() {
                   ))}
                 </div>
               )}
+            </section>
+
+            <section className="adm_card" style={{ marginTop: 24 }}>
+              <h2>Recent activity</h2>
+              {activityError && <p className="adm_error">{activityError}</p>}
+              {!activityError && activity.length === 0 && <p className="adm_muted">No recent admin activity.</p>}
+              <ul className="adm_list">
+                {activity.map((item) => (
+                  <li key={item.id}>
+                    <strong>{item.action.replace(/_/g, " ")}</strong>
+                    <span className="adm_meta">
+                      {item.actor_email || "System"} · {item.target_type || "record"}
+                      {item.created_at ? ` · ${new Date(item.created_at).toLocaleString()}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           </>
         )}
