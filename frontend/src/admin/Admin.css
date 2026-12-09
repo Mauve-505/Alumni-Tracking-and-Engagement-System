@@ -36,6 +36,27 @@
   box-shadow: 0 2px 8px rgba(16, 45, 80, 0.05); margin-bottom: 0;
 }
 .adm_card h2 { margin: 0 0 14px; font-size: 18px; color: var(--navy); }
+
+.adm_main input:not([type="checkbox"]):not([type="radio"]),
+.adm_main select,
+.adm_main textarea {
+  padding: 9px 12px;
+  border: 1px solid #d5d9e0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: inherit;
+  max-width: 100%;
+}
+.adm_main input:not([type="checkbox"]):not([type="radio"]):focus,
+.adm_main select:focus,
+.adm_main textarea:focus {
+  outline: none;
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 3px rgba(165, 31, 43, 0.12);
+}
+.adm_main label { font-size: 14px; }
 .adm_list, .adm_links { list-style: none; margin: 0; padding: 0; }
 .adm_list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eef0f4; flex-wrap: wrap; }
 .adm_list li:first-child { border-top: none; }
@@ -57,9 +78,13 @@
 .adm_bar_fill { background: var(--crimson); height: 100%; border-radius: 6px; }
 .adm_bar_count { font-weight: 700; color: var(--navy); font-size: 13px; }
 
-.adm_switch { display: inline-flex; border: 1px solid #d5d9e0; border-radius: 10px; overflow: hidden; margin-bottom: 18px; background: #fff; }
+.adm_switch { display: flex; flex-wrap: wrap; max-width: 100%; border: 1px solid #d5d9e0; border-radius: 10px; overflow: hidden; margin-bottom: 18px; background: #fff; }
 .adm_switch button { border: none; background: none; padding: 9px 22px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--muted); }
 .adm_switch button.active { background: var(--crimson); color: #fff; }
+
+@media (max-width: 600px) {
+  .adm_switch button { padding: 8px 12px; font-size: 13px; }
+}
 
 .adm_rows { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .adm_row {
@@ -74,7 +99,7 @@
   font-weight: 600; cursor: pointer; text-decoration: none; font-family: inherit; display: inline-block;
 }
 .adm_btn:hover:not(:disabled) { background: #f3f5f9; }
-.adm_btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.adm_btn:disabled { background: #e7e9ee; border-color: #d5d9e0; color: #8a94a6; opacity: 1; cursor: not-allowed; }
 .adm_btn.primary { background: var(--crimson); border-color: var(--crimson); color: #fff; }
 .adm_btn.primary:hover:not(:disabled) { background: var(--crimson-dark); }
 .adm_btn.danger { color: var(--crimson); border-color: #f5c2c7; }

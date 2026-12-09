@@ -30,7 +30,7 @@ body {
   padding: 0;
   background-color: #fff;
   color: var(--text);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* #root is exactly one screen tall (taller only if the content needs it).
@@ -171,6 +171,29 @@ body {
       display: contents;
     }
 
+    & .login_brand {
+      grid-column: 2 / -1;
+      justify-self: center;
+      width: calc(100% - 48px);
+      max-width: 420px;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    & .login_brand strong {
+      display: block;
+      color: var(--red);
+      font-size: 20px;
+      letter-spacing: 0.3px;
+    }
+
+    & .login_brand span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
     & > :not(.banner),
     & form > * {
       grid-column: 2 / -1;
@@ -188,7 +211,7 @@ body {
     & p:nth-of-type(1) {
       margin-bottom: 8px;
       text-align: center;
-      font-size: clamp(22px, 4vh, 34px);
+      font-size: clamp(20px, 3.2vh, 28px);
       font-weight: 800;
       color: var(--red);
     }
@@ -205,9 +228,10 @@ body {
 
     /* "Don't have an account yet?" */
     & p:nth-of-type(4) {
-      grid-column: 3;
+      grid-column: 2 / -1;
+      justify-self: center;
       width: auto;
-      margin-top: 8px;
+      margin-top: 10px;
       font-size: 14px;
       color: var(--muted);
     }
@@ -296,11 +320,11 @@ body {
     }
 
     & .signup_button {
-      grid-column: 4;
-      grid-row: 7;
-      justify-self: start;
+      grid-column: 2 / -1;
+      grid-row: auto;
+      justify-self: center;
       align-self: center;
-      margin: 0;
+      margin: 2px 0 0;
       color: var(--red);
 
       &:hover {
@@ -335,10 +359,10 @@ body {
 
   .login_button {
     margin-top: 8px;
-    background-color: var(--blue);
+    background-color: var(--red);
 
     &:hover {
-      background-color: var(--blue-dark);
+      background-color: var(--red-dark);
     }
   }
 

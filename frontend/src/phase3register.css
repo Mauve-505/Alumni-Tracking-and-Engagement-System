@@ -17,7 +17,7 @@ body {
   padding: 0;
   background-color: #ffffff;
   color: #333;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 #root {

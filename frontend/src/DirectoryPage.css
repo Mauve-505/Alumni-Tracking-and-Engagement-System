@@ -33,13 +33,15 @@
 
 .dir_filters {
   display: grid;
-  grid-template-columns: 2fr 1fr 2fr 1fr auto;
+  grid-template-columns: 2fr 1fr 2fr 1fr 1fr auto;
   gap: 12px;
   margin-bottom: 24px;
 }
 
 .dir_filters input,
 .dir_filters select {
+  width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid #d5d9e0;
   border-radius: 8px;
@@ -155,6 +157,11 @@
   color: #856404;
 }
 
+.dir_status.rejected {
+  background: #f8d7da;
+  color: #721c24;
+}
+
 @media (max-width: 800px) {
   .dir_filters {
     grid-template-columns: 1fr 1fr;
@@ -165,7 +172,6 @@
   .dir_filters {
     grid-template-columns: 1fr;
   }
-
   .dir_grid {
     grid-template-columns: 1fr;
   }

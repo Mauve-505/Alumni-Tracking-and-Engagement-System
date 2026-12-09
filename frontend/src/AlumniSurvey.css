@@ -332,3 +332,19 @@
     gap: 4px;
   }
 }
+
+/* Surveys list page: no hero above the container, so do not pull it up. */
+.survey-list-page .census-container {
+  margin-top: 32px;
+}
+.survey-list-page .census-container > h1 {
+  margin-top: 0;
+  color: var(--wmsu-navy);
+}
+.survey-empty-state {
+  text-align: center;
+}
+.survey-empty-state h2 {
+  margin-top: 0;
+  color: var(--wmsu-navy);
+}

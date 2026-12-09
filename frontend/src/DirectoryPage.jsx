@@ -139,7 +139,13 @@ export default function DirectoryPage() {
                     {a.current_company ? ` at ${a.current_company}` : ""}
                   </p>
                 )}
-                <span className="dir_status verified">Verified</span>
+                <span className={`dir_status ${a.status || "pending"}`}>
+                  {a.status === "verified"
+                    ? "Verified"
+                    : a.status === "rejected"
+                    ? "Rejected"
+                    : "Pending"}
+                </span>
               </div>
             </Link>
           ))}

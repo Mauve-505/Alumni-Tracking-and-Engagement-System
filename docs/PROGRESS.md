@@ -295,6 +295,18 @@ Not browser-tested (covered by API tests or still unverified):
 
 **Backend suite:** 10/10 passed against the disposable test database. **Frontend:** ESLint and the locked production build pass. No application code was changed during this phase; the two browser failures encountered were test-data issues (digits in a name field and a missing required graduation year), not application defects.
 
+## Final-phase UI fixes (from owner screenshots)
+
+- **Directory:** the filter bar had six controls in a five-column grid; it now uses six columns with shrink-safe controls and collapses to two/one columns. Cards show the real profile status (`verified`, `pending`, `rejected`) instead of always "Verified".
+- **Admin forms:** shared styling for inputs, selects and text areas; disabled primary buttons no longer render as an odd pink.
+- **Create Post modal:** the wrapping form now participates in the modal flex layout and the body has `min-height: 0`, so long post forms scroll instead of being clipped. Verified `scrollTop` moved to 274.
+- **Navbar:** `body { overflow-x: hidden }` in four stylesheets created a scroll container that disabled sticky positioning. Changed to `overflow-x: clip`, and imported the named `Navbar` directly instead of the unused layout wrapper. Verified navbar `top = 0` after scrolling 800 px.
+- **Surveys page:** removed the negative top margin that pulled the heading under the navbar; added a proper empty-state card.
+- **Achievements:** added a dedicated stylesheet for the admin form and list.
+- **Login:** compact brand block, shorter heading, sign-up action moved below the login button, and the login button now uses the crimson brand colour.
+
+Verification: Chrome at 1440x900 and 390x844 against the running application; no page errors, no directory/admin-tab horizontal overflow, modal scrolls, navbar stays sticky. `npm run lint` and `npm run build` pass.
+
 ## Git checkpoints
 
 | Commit | Purpose |

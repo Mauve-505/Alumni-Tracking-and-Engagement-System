@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { API_URL, apiFetch, getSessionUser } from "./api";
 import { imageSrc } from "./contentApi";
+import "./AchievementsSection.css";
 
 export default function AchievementsSection({ profileId }) {
   const [achievements, setAchievements] = useState([]);
@@ -74,8 +75,8 @@ export default function AchievementsSection({ profileId }) {
       <h2 className="card_heading">Achievements</h2>
       {error && <p className="field_error">{error}</p>}
       {isAdmin && (
-        <form onSubmit={handleCreate} style={{ display: "grid", gap: 8, margin: "12px 0 18px" }}>
-          <strong style={{ fontSize: 14 }}>Add an achievement</strong>
+        <form onSubmit={handleCreate} className="ach_form">
+          <strong className="ach_form_title">Add an achievement</strong>
           <input
             required
             placeholder="Title"
@@ -93,13 +94,13 @@ export default function AchievementsSection({ profileId }) {
             value={form.achievement_date}
             onChange={(e) => setForm({ ...form, achievement_date: e.target.value })}
           />
-          <button type="submit" disabled={busy}>{busy ? "Saving..." : "Add achievement"}</button>
+          <button type="submit" className="ach_btn" disabled={busy}>{busy ? "Saving..." : "Add achievement"}</button>
         </form>
       )}
       {!error && achievements.length === 0 && <p className="bio_text">No achievements have been shared yet.</p>}
       <div style={{ display: "grid", gap: 14 }}>
         {achievements.map((item) => (
-          <article key={item.id} style={{ borderBottom: "1px solid #e7e9ee", paddingBottom: 12 }}>
+          <article key={item.id} className="ach_item">
             <h3 style={{ margin: "0 0 4px" }}>
               {item.title} {item.is_featured && <span className="verified_badge">Featured</span>}
             </h3>
@@ -107,7 +108,7 @@ export default function AchievementsSection({ profileId }) {
             {item.description && <p className="bio_text">{item.description}</p>}
             {item.image_url && <img src={imageSrc(item.image_url)} alt="" style={{ maxWidth: "100%", maxHeight: 240, objectFit: "contain" }} />}
             {isAdmin && (
-              <button type="button" onClick={() => toggleFeatured(item)} style={{ marginTop: 6 }}>
+              <button type="button" className="ach_feature_btn" onClick={() => toggleFeatured(item)}>
                 {item.is_featured ? "Unfeature" : "Feature"}
               </button>
             )}

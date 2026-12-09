@@ -1,0 +1,80 @@
+.ach_form {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 20px;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #e7e9ee;
+  border-radius: 12px;
+}
+
+.ach_form_title {
+  font-size: 14px;
+  color: #102d50;
+}
+
+.ach_form input,
+.ach_form textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #d5d9e0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.ach_form input:focus,
+.ach_form textarea:focus {
+  outline: none;
+  border-color: #a51f2b;
+  box-shadow: 0 0 0 3px rgba(165, 31, 43, 0.12);
+}
+
+.ach_btn {
+  justify-self: start;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  background: #a51f2b;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ach_btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ach_item {
+  border-bottom: 1px solid #e7e9ee;
+  padding-bottom: 12px;
+}
+
+.ach_item:last-child {
+  border-bottom: none;
+}
+
+.ach_item h3 {
+  margin: 0 0 4px;
+  color: #102d50;
+}
+
+.ach_feature_btn {
+  margin-top: 6px;
+  border: 1px solid #d5d9e0;
+  background: #fff;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ach_feature_btn:hover {
+  background: #f3f5f9;
+}

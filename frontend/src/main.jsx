@@ -9,7 +9,7 @@ import HomePage from './HomePage.jsx';
 import ProfilePage from './ProfilePage.jsx';
 import Events from './EventList_page.jsx';
 import News from './NewsAndUpdates_page.jsx';
-import Navbar from './navbar.jsx';
+import { Navbar } from './navbar.jsx';
 import DirectoryPage from './DirectoryPage.jsx';
 import AlumniDetail from './AlumniDetail.jsx';
 import Phase2Register from './phase2register.jsx';

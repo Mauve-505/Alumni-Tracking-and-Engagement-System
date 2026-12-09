@@ -87,7 +87,7 @@ export default function AlumniSurveysPage() {
   };
 
   return (
-    <div className="census-page">
+    <div className="census-page survey-list-page">
       <div className="census-container">
         <h1>{id ? survey?.title || "Survey" : "AlumLink Surveys"}</h1>
 
@@ -95,7 +95,10 @@ export default function AlumniSurveysPage() {
         {error && <p className="census-field-error">{error}</p>}
 
         {!id && !loading && surveys.length === 0 && (
-          <p>No surveys are open right now.</p>
+          <div className="census-card survey-empty-state">
+            <h2>No open surveys</h2>
+            <p>There are no open surveys right now. Check back later for new alumni surveys.</p>
+          </div>
         )}
 
         {!id && surveys.length > 0 && (
