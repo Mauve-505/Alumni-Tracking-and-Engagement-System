@@ -253,6 +253,46 @@ Validation against a live PostgreSQL 18 catalog:
 - All Mermaid code fences are balanced.
 - Mermaid diagrams were not rendered by a diagram engine (unavailable in this environment).
 
+## Final-phase browser verification
+
+Date: 2026-12-09
+
+**Method:** temporary Playwright-core scripts drove the installed Chrome against the real Vite frontend (`localhost:5173`), the Express API (`localhost:5050`) and a disposable PostgreSQL 18.6 cluster (port 55439). Playwright was installed with `--no-save`; `npm ci` restored the committed lockfile afterwards. No browser-test harness was committed.
+
+**Result:** **26/26 browser checks passed, 0 uncaught page errors.**
+
+Verified through the actual UI:
+
+- Landing page.
+- Three-phase registration and certificate upload.
+- Alumni login.
+- Profile edit persistence after reload.
+- Admin login.
+- Admin verification of an alumni.
+- Directory visibility and name search.
+- Event RSVP.
+- Survey participation.
+- Census submission and admin application.
+- Logout and session clearing.
+- Employment record creation.
+- Education record creation with institution creation.
+- Achievement creation.
+- News post creation through the admin UI.
+- Attendance marking.
+- Admin records editing.
+- Admin dashboard statistics.
+- Profile photo upload.
+- Admin Content Management rendering database content.
+
+Not browser-tested (covered by API tests or still unverified):
+
+- Event creation form and survey creation form (verified through the API instead).
+- Admin rejection and bulk verification.
+- Admin content image upload (the upload API is covered by `uploads.test.js`).
+- Responsive layout and accessibility across device sizes.
+
+**Backend suite:** 10/10 passed against the disposable test database. **Frontend:** ESLint and the locked production build pass. No application code was changed during this phase; the two browser failures encountered were test-data issues (digits in a name field and a missing required graduation year), not application defects.
+
 ## Git checkpoints
 
 | Commit | Purpose |
