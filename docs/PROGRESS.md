@@ -231,6 +231,28 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55437, removed after tes
 - Frontend lint and production build were re-run after the naming changes: PASS.
 - Backend no-database suite: 6 passed, 4 skipped.
 
+## Database documentation (defense deliverable)
+
+Created under `docs/database/`:
+
+| File | Content |
+|---|---|
+| `README.md` | Model levels, domain grouping, design decisions, inventory |
+| `01-conceptual-erd.md` | Business entities and relationships |
+| `02-logical-erd.md` | Attributes, PK/FK/UK, cardinalities, four readable projections |
+| `03-physical-erd.md` | PostgreSQL types, keys, constraints, indexes, triggers by domain |
+| `04-data-dictionary.md` | All 17 tables and 136 columns with type, key, nullability, default and description |
+
+Validation against a live PostgreSQL 18 catalog:
+
+- 17/17 tables and 136/136 columns documented; no missing or extra entries.
+- 0 data-type mismatches and 0 nullability mismatches.
+- 47 key constraints checked (PK/FK/UNIQUE); 0 missing key designations.
+- 20/20 custom indexes present in the physical ERD.
+- Every table appears in both the logical and physical ERD documents.
+- All Mermaid code fences are balanced.
+- Mermaid diagrams were not rendered by a diagram engine (unavailable in this environment).
+
 ## Git checkpoints
 
 | Commit | Purpose |

@@ -88,6 +88,10 @@ All application data - alumni profiles, employment and education history, news, 
 - Census submissions are stored in `census_submissions` and reviewed at `/admin/surveys`; an administrator must apply them before profile fields change.
 - Profile email is an account identity and is read-only in the profile screen. Middle name, college and the other academic fields persist in PostgreSQL; only the avatar accent colour remains a browser preference.
 
+## Database documentation
+
+The conceptual, logical and physical ERDs plus the complete data dictionary are in [`docs/database/`](docs/database/README.md).
+
 ## Tests
 
 ```bash
