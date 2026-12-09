@@ -7,9 +7,59 @@
   background: #f7f9fc;
   min-height: 100vh;
   color: #222b39;
+  display: flex;
+  align-items: flex-start;
 }
 .adm_page * { box-sizing: border-box; }
-.adm_main { max-width: 1080px; margin: 0 auto; padding: 36px 24px 60px; }
+.adm_main { flex: 1; min-width: 0; max-width: 1080px; margin: 0 auto; padding: 36px 24px 60px; }
+
+.adm_sidebar {
+  position: sticky;
+  top: 52px;
+  flex: 0 0 220px;
+  width: 220px;
+  min-height: calc(100vh - 52px);
+  padding: 20px 14px;
+  background: #102d50;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.adm_sidebar_brand {
+  padding: 4px 10px 14px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #fff;
+}
+.adm_sidebar_nav { display: flex; flex-direction: column; gap: 4px; }
+.adm_sidebar_link {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.adm_sidebar_link:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.adm_sidebar_link.active { background: var(--crimson); color: #fff; }
+.adm_sidebar_exit { margin-top: auto; color: #fca5a5; }
+
+@media (max-width: 760px) {
+  .adm_page { flex-direction: column; }
+  .adm_sidebar {
+    position: static;
+    width: 100%;
+    flex: none;
+    min-height: auto;
+    padding: 12px 14px;
+  }
+  .adm_sidebar_brand { padding-bottom: 8px; }
+  .adm_sidebar_nav { flex-direction: row; flex-wrap: wrap; }
+  .adm_sidebar_exit { margin-top: 8px; }
+}
 .adm_eyebrow { margin: 0; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 .adm_title { margin: 4px 0 20px; color: var(--navy); font-size: 30px; }
 .adm_tabs { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
@@ -57,6 +107,17 @@
   box-shadow: 0 0 0 3px rgba(165, 31, 43, 0.12);
 }
 .adm_main label { font-size: 14px; }
+
+.adm_audit_table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.adm_audit_table th {
+  padding: 10px;
+  border-bottom: 2px solid #e2e8f0;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.adm_audit_table td { padding: 10px; border-top: 1px solid #eef0f4; vertical-align: top; }
+.adm_audit_table code { font-size: 12px; word-break: break-word; }
 .adm_list, .adm_links { list-style: none; margin: 0; padding: 0; }
 .adm_list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eef0f4; flex-wrap: wrap; }
 .adm_list li:first-child { border-top: none; }

@@ -22,6 +22,7 @@ import AlumniSurveyPage from './AlumniSurveyPage.jsx';
 import AlumniSurveysPage from './AlumniSurveysPage.jsx';
 import AdminRecords from './admin/AdminRecords.jsx';
 import AdminSurveys from './admin/AdminSurveys.jsx';
+import AdminAuditLog from './admin/AdminAuditLog.jsx';
 
 import './index.css';
 
@@ -66,6 +67,7 @@ createRoot(document.getElementById('root')).render(
         />
         <Route path="/admin/records" element={<RequireAdmin><AdminRecords /></RequireAdmin>} />
         <Route path="/admin/surveys" element={<RequireAdmin><AdminSurveys /></RequireAdmin>} />
+        <Route path="/admin/audit-log" element={<RequireAdmin><AdminAuditLog /></RequireAdmin>} />
         <Route path="/Eventlist_page" element={<Events />} />
         <Route path="/events" element={<Events />} />
         <Route path="/NewsAndUpdates_page" element={<News />} />

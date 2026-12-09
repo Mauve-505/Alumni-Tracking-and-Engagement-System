@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import "./Admin.css";
 import { COLLEGES, EMPLOYMENT_STATUSES } from "../colleges.js";
 import { apiFetch } from "../api";
+import AdminSidebar from "./AdminSidebar";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
@@ -103,16 +104,10 @@ export default function AdminRecords() {
 
   return (
     <div className="adm_page">
+      <AdminSidebar />
       <main className="adm_main">
         <p className="adm_eyebrow">AlumLink Admin</p>
         <h1 className="adm_title">Alumni Records</h1>
-        <nav className="adm_tabs">
-          <Link to="/admin" className="adm_tab">Dashboard</Link>
-          <Link to="/admin/content" className="adm_tab">Content Management</Link>
-          <Link to="/admin/verification" className="adm_tab">Verification</Link>
-          <Link to="/admin/records" className="adm_tab active">Alumni Records</Link>
-          <Link to="/admin/surveys" className="adm_tab">Surveys</Link>
-        </nav>
         <section className="adm_card">
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
             <input placeholder="Search name or email" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} />

@@ -307,6 +307,15 @@ Not browser-tested (covered by API tests or still unverified):
 
 Verification: Chrome at 1440x900 and 390x844 against the running application; no page errors, no directory/admin-tab horizontal overflow, modal scrolls, navbar stays sticky. `npm run lint` and `npm run build` pass.
 
+## Final-phase admin and home fixes
+
+- **Home news image:** the Home page news card never rendered `image_url`; it now shows the selected post image (verified `naturalWidth > 0`).
+- **Verification confirmation:** individual verify/revoke/reject and bulk verify now require a browser confirmation before the API call. Verified that dismissing the dialog leaves the profile pending and accepting proceeds.
+- **Admin sidebar:** replaced the per-page tab rows with a shared sidebar (Dashboard, Verification, Alumni Records, Surveys & Census, Content Management, Audit Log, Back to site) across all admin pages.
+- **Audit log:** added `/admin/audit-log`, reading the existing admin-only `GET /api/admin/audit-log` endpoint and displaying time, actor, action, target and details.
+
+Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, audit rows rendered, confirmation cancelled, confirmation accepted, temporary test account removed.
+
 ## Git checkpoints
 
 | Commit | Purpose |

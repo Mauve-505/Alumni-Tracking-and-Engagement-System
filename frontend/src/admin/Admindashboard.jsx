@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import "./Admin.css";
 import { COLLEGES, employmentLabel } from "../colleges.js";
 import { apiFetch } from "../api";
+import AdminSidebar from "./AdminSidebar";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
@@ -81,6 +82,10 @@ export default function AdminVerificationPage() {
   };
 
   const changeStatus = async (alum, status, why) => {
+    const action =
+      status === "verified" ? "Verify" : status === "rejected" ? "Reject" : "Revoke verification for";
+    if (!window.confirm(`${action} ${alum.first_name} ${alum.last_name}?`)) return;
+
     setBusyId(alum.id);
     setError(null);
     setMessage(null);
@@ -122,6 +127,7 @@ export default function AdminVerificationPage() {
 
   const verifySelected = async () => {
     if (selected.length === 0) return;
+    if (!window.confirm(`Verify ${selected.length} selected profile(s)?`)) return;
     setBulkBusy(true);
     setError(null);
     setMessage(null);
@@ -175,17 +181,10 @@ export default function AdminVerificationPage() {
 
   return (
     <div className="adm_page">
+      <AdminSidebar />
       <main className="adm_main">
         <p className="adm_eyebrow">AlumLink Admin</p>
         <h1 className="adm_title">Alumni Verification</h1>
-
-        <nav className="adm_tabs">
-          <Link to="/admin" className="adm_tab">Dashboard</Link>
-          <Link to="/admin/content" className="adm_tab">Content Management</Link>
-          <Link to="/admin/verification" className="adm_tab active">Verification</Link>
-          <Link to="/admin/records" className="adm_tab">Alumni Records</Link>
-          <Link to="/admin/surveys" className="adm_tab">Surveys</Link>
-        </nav>
 
         <div className="adm_switch">
           {["pending", "verified", "rejected"].map((t) => (

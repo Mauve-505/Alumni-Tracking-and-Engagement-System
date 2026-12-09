@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import "./Admin.css";
 import { apiFetch } from "../api";
+import AdminSidebar from "./AdminSidebar";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 const EMPTY_QUESTION = { question_text: "", question_type: "single_choice", options: "", is_required: true };
@@ -135,16 +135,10 @@ export default function AdminSurveys() {
 
   return (
     <div className="adm_page">
+      <AdminSidebar />
       <main className="adm_main">
         <p className="adm_eyebrow">AlumLink Admin</p>
         <h1 className="adm_title">Surveys &amp; Census</h1>
-        <nav className="adm_tabs">
-          <Link to="/admin" className="adm_tab">Dashboard</Link>
-          <Link to="/admin/content" className="adm_tab">Content Management</Link>
-          <Link to="/admin/verification" className="adm_tab">Verification</Link>
-          <Link to="/admin/records" className="adm_tab">Alumni Records</Link>
-          <Link to="/admin/surveys" className="adm_tab active">Surveys</Link>
-        </nav>
         {error && <p className="adm_error">{error}</p>}
         {message && <p className="adm_success">{message}</p>}
         <form className="adm_card" onSubmit={createSurvey} style={{ display: "grid", gap: 12, marginBottom: 20 }}>

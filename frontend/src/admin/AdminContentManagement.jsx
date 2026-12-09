@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
 import "./Admin.css";
 import "../ContentManagement.css";
 import schoolPic from "../assets/wmsu_school_picture.jpg";
@@ -17,6 +16,7 @@ import {
   uploadImage,
   imageSrc,
 } from "../contentApi.js";
+import AdminSidebar from "./AdminSidebar";
 
 const presetImages = [
   { label: "WMSU Campus", url: schoolPic },
@@ -368,6 +368,7 @@ export default function AdminContentManagement() {
 
   return (
     <div className="adm_page">
+      <AdminSidebar />
       {/* TOAST FEEDBACK NOTIFICATION */}
       {toastMessage && (
         <div
@@ -394,19 +395,6 @@ export default function AdminContentManagement() {
       <main className="adm_main">
         <p className="adm_eyebrow">AlumLink Administrative Suite</p>
         <h1 className="adm_title">Centralized Content Management</h1>
-
-        {/* NAVIGATION TABS */}
-        <nav className="adm_tabs">
-          <Link to="/admin" className="adm_tab">
-            Dashboard
-          </Link>
-          <Link to="/admin/content" className="adm_tab active">
-            Content Management
-          </Link>
-          <Link to="/admin/verification" className="adm_tab">
-            Verification
-          </Link>
-        </nav>
 
         {/* STATS SUMMARY METRICS */}
         <div className="adm_stats">

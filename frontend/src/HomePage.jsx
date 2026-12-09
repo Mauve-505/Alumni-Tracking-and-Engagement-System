@@ -4,6 +4,7 @@ import "./HomePage.css";
 import logo from "./assets/wmsu-logo.png";
 import banner from "./assets/wmsu_school_picture.jpg";
 import { apiRequest } from "./api";
+import { imageSrc } from "./contentApi";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -181,6 +182,9 @@ export default function HomePage() {
             {newsList.map((item) => (
               <article key={item.id} className="news_card">
                 <div className="news_card_media">
+                  {item.image_url && (
+                    <img src={imageSrc(item.image_url)} alt="" loading="lazy" />
+                  )}
                   <span className="news_category_pill">{item.category}</span>
                 </div>
                 <div className="news_card_body">

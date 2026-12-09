@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import "./Admin.css";
 import { employmentLabel } from "../colleges.js";
 import { apiFetch } from "../api";
+import AdminSidebar from "./AdminSidebar";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
@@ -49,17 +50,10 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="adm_page">
+      <AdminSidebar />
       <main className="adm_main">
         <p className="adm_eyebrow">AlumLink Admin</p>
         <h1 className="adm_title">Admin Dashboard</h1>
-
-        <nav className="adm_tabs">
-          <Link to="/admin" className="adm_tab active">Dashboard</Link>
-          <Link to="/admin/content" className="adm_tab">Content Management</Link>
-          <Link to="/admin/verification" className="adm_tab">Verification</Link>
-          <Link to="/admin/records" className="adm_tab">Alumni Records</Link>
-          <Link to="/admin/surveys" className="adm_tab">Surveys</Link>
-        </nav>
 
         {loading && <p className="adm_muted">Loading dashboard...</p>}
         {error && <p className="adm_error">{error}</p>}
