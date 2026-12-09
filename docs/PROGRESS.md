@@ -9,7 +9,7 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Baseline: migration tracking, environment validation, test harness, lint/build green, dependency triage | **DONE** |
-| M1 | Perimeter hardening: server-side validation, rate limits, CORS, error mapping | PENDING |
+| M1 | Perimeter hardening: server-side validation, rate limits, CORS, error mapping | **DONE** |
 | M2 | Identity and access control: real authentication, remove `requester_id` trust, public PII removal, certificate/privacy fixes | PENDING |
 | M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | PENDING |
 | M4 | Privacy, census, surveys and profile completeness | PENDING |
@@ -45,6 +45,36 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 ### Blocked / not applicable
 - Nothing in M0 remains blocked after the disposable database setup.
 - No production database was accessed or modified.
+
+## M1 verification evidence
+
+### SEC-07 - server-side validation
+- Zod validation middleware applied to auth, profile updates, employment/education writes, posts, events, RSVPs, attendance, institutions, achievements, surveys, census and administrative mutations.
+- Invalid payloads return `400` with `{ error, fields }` before any database access. Verified by automated tests for registration and event creation.
+
+### SEC-08 - rate limiting
+- `express-rate-limit@8.7.5` added.
+- Global API limiter, stricter auth limiter, and upload limiter are configurable through environment variables.
+- Automated test confirms the third request returns `429` when `RATE_LIMIT_AUTH_MAX=2`.
+
+### SEC-10 - CORS
+- Exact-origin allowlist from `CORS_ORIGIN`; disallowed browser origins receive `403`.
+- Automated test confirms the allowed origin receives the CORS header and a foreign origin is rejected.
+
+### CQ-03 - error handling
+- JSON 404 handler added.
+- PostgreSQL error codes map to safe `400`/`409` responses.
+- Request IDs are returned in `X-Request-Id` and included in server error logs.
+
+### Test results (actual)
+| Check | Result |
+|---|---|
+| `npm test` without `DATABASE_URL` | 5 passed, 1 skipped |
+| `npm test` with disposable `_test` database | 6 passed, 0 failed |
+| Alumni workflow (register/login/profile/employment/education) | `201/200/200/201/201` |
+| Admin workflow (post/event/public list/invalid post/verify/empty bulk) | `201/201/200/400/200/400` |
+
+The temporary PostgreSQL 18.6 cluster (port 55433) was removed after testing. No production or development database was accessed.
 
 ## Git checkpoints
 

@@ -1,6 +1,9 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const crypto = require('crypto');
+const { optionalEnv } = require('./config/env');
+const { apiLimiter } = require('./middleware/rateLimit');
 const authRoutes = require('./routes/auth');
 const alumniRoutes = require('./routes/alumni');
 const recordRoutes = require('./routes/records');
@@ -16,9 +19,35 @@ const path = require('path');
 
 const app = express();
 
+// Correlate client responses with server logs without exposing internals.
+app.use((req, res, next) => {
+  req.id = req.headers['x-request-id'] || crypto.randomUUID();
+  res.setHeader('X-Request-Id', req.id);
+  next();
+});
+
+// Exact allowed origins only. Requests without an Origin header (curl,
+// server-to-server) are allowed; browsers must come from the configured list.
+const configuredOrigins = (optionalEnv('CORS_ORIGIN', '') || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = configuredOrigins.length
+  ? configuredOrigins
+  : optionalEnv('NODE_ENV', 'development') === 'production'
+    ? []
+    : ['http://localhost:5173'];
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin || allowedOrigins.includes(origin)) return next();
+  return res.status(403).json({ error: 'Origin not allowed' });
+});
+
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(helmet());
-app.use(cors());
 app.use(express.json());
+app.use('/api', apiLimiter);
 
 // Public images (profile photos, post/event images). Certificates are NOT in these folders.
 const uploadsDir = path.join(__dirname, '..', 'uploads');
@@ -43,7 +72,19 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+app.use((req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
 // Friendly errors for bad uploads / bad JSON instead of an HTML stack trace
+const PG_ERRORS = {
+  23505: { status: 409, message: 'That record already exists' },
+  23503: { status: 409, message: 'That record is still referenced or does not exist' },
+  23514: { status: 400, message: 'That value is not allowed' },
+  23502: { status: 400, message: 'A required field is missing' },
+  '22P02': { status: 400, message: 'Invalid value format' },
+};
+
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'File is too large (max 5 MB)' });
@@ -51,7 +92,11 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Invalid JSON in request body' });
   }
-  console.error(err);
+  const pgError = PG_ERRORS[err.code];
+  if (pgError) {
+    return res.status(pgError.status).json({ error: pgError.message });
+  }
+  console.error(`[${req.id}]`, err);
   res.status(500).json({ error: 'Server error' });
 });
 

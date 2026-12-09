@@ -96,6 +96,9 @@ Never point the smoke test at a development or production database. The `_test` 
 
 Backend variables are documented in `backend/.env.example`; frontend variables in `frontend/.env.example`. Never commit real credentials.
 
+- `CORS_ORIGIN` is a comma-separated list of exact allowed frontend origins. In production, browser requests from any other origin are rejected with `403`.
+- Optional rate limits: `RATE_LIMIT_API_MAX` (default 300 per 15 min), `RATE_LIMIT_AUTH_MAX` (default 20 per 15 min), `RATE_LIMIT_UPLOAD_MAX` (default 30 per hour). `RATE_LIMIT_DISABLED=true` is intended only for controlled test runs.
+
 ## Deployment note
 
 This project is being prepared for deployment. Review the environment configuration, restrict CORS to the deployed frontend origin, serve the API over HTTPS, and keep uploads on persistent storage. Do not expose the application publicly until the authentication and authorization remediation in the project plan is complete.
