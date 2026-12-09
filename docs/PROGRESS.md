@@ -14,7 +14,7 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 | M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | **DONE** |
 | M4 | Privacy, census, surveys and profile completeness | **DONE** |
 | M5 | Operational readiness: persistent uploads, deployment configuration, monitoring, backups | **DONE** |
-| M6 | Cleanup and documentation | **PARTIAL** - cleanup documented; dead-file deletion awaits approval |
+| M6 | Cleanup and documentation | **DONE** |
 
 ## M0 verification evidence
 
@@ -222,9 +222,9 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55437, removed after tes
 
 ### Dead code (CQ-04)
 - Confirmed unused: `contentStore.js`, `home.jsx`, `App.css`, `home.css`, `landing-page.css`.
-- Deprecation headers added to `contentStore.js` and `home.jsx`.
-- `docs/LEGACY.md` records the inventory and reasons.
-- **Deletion is pending explicit owner approval** (project rule: never delete user files silently).
+- With owner approval, all five were deleted. No other file was removed.
+- Post-deletion verification: no references remain, `npm run lint` passed and `npm run build` passed.
+- `docs/LEGACY.md` records the removed files and reasons.
 
 ### Documentation (CQ-06, CQ-07)
 - README documents request/upload/rate limits and points to the latest executed results.
