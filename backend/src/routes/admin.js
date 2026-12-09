@@ -1,14 +1,17 @@
 const router = require('express').Router();
 const admin = require('../controllers/adminController');
+const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const schemas = require('../validation/schemas');
 
-router.get('/admin/pending', admin.getPending);
-router.get('/admin/dashboard', admin.getDashboard);
-router.get('/admin/audit-log', admin.getAuditLog);
-router.get('/admin/records', admin.getRecords);
-router.delete('/admin/records/:id', validate(schemas.deleteRecord), admin.deleteRecord);
-router.post('/admin/verify-bulk', validate(schemas.bulkVerify), admin.bulkVerify);
-router.patch('/alumni/:id/status', validate(schemas.setStatus), admin.setStatus);
+const adminOnly = [requireAuth, requireAdmin];
+
+router.get('/admin/pending', ...adminOnly, admin.getPending);
+router.get('/admin/dashboard', ...adminOnly, admin.getDashboard);
+router.get('/admin/audit-log', ...adminOnly, admin.getAuditLog);
+router.get('/admin/records', ...adminOnly, admin.getRecords);
+router.delete('/admin/records/:id', ...adminOnly, admin.deleteRecord);
+router.post('/admin/verify-bulk', ...adminOnly, validate(schemas.bulkVerify), admin.bulkVerify);
+router.patch('/alumni/:id/status', ...adminOnly, validate(schemas.setStatus), admin.setStatus);
 
 module.exports = router;

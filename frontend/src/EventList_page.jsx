@@ -46,9 +46,7 @@ export function EventListPage({ onNavigate, showToast }) {
   // BACKEND CONNECTION POINT:
   // Groupmates: In production, load the authenticated user session from your backend.
   const [sessionUser] = useState(getSessionUser);
-  const [isAdminMode, setIsAdminMode] = useState(
-    () => sessionUser?.role === "admin" || localStorage.getItem("wmsu_demo_admin") === "true"
-  );
+  const isAdminMode = sessionUser?.role === "admin";
 
   // BACKEND CONNECTION POINT:
   // Groupmates: Replace frontend-store retrieval with `GET /api/events`
@@ -93,13 +91,6 @@ export function EventListPage({ onNavigate, showToast }) {
     setToastMessage({ text: msg, type });
     showToast?.(msg, type);
     setTimeout(() => setToastMessage(null), 3500);
-  };
-
-  const toggleAdminMode = () => {
-    const next = !isAdminMode;
-    setIsAdminMode(next);
-    localStorage.setItem("wmsu_demo_admin", next ? "true" : "false");
-    triggerToast(next ? "Admin mode enabled" : "Admin mode disabled", "info");
   };
 
   // Open modal for creating new event
@@ -475,29 +466,6 @@ export function EventListPage({ onNavigate, showToast }) {
               borderRadius: "10px",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <span
-                style={{
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  color: "#102d50",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.5px",
-                }}
-              >
-                Admin Mode:
-              </span>
-              <button
-                type="button"
-                className={`wmsu-btn ${isAdminMode ? "wmsu-btn-primary" : "wmsu-btn-secondary"}`}
-                style={{ padding: "6px 14px", fontSize: "12px" }}
-                onClick={toggleAdminMode}
-                title="Toggle admin mode to test creating, editing, and deleting events"
-              >
-                {isAdminMode ? "✓ Admin Controls Active" : "Enable Admin Controls"}
-              </button>
-            </div>
-
             {isAdminMode && (
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <a

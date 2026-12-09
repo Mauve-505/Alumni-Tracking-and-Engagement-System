@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import './navbar.css';
 import logo from './assets/wmsu-logo.png';
 import menu from './assets/menu-burger.png';
+import { API_URL, apiFetch, clearSession } from './api';
 
 // Navigation links for unauthenticated visitors (Landing, Login, Register)
 const UNAUTHENTICATED_LINKS = [
@@ -51,7 +52,7 @@ export function Navbar() {
   const isAdmin = (() => {
     try {
       const parsed = JSON.parse(localStorage.getItem('wmsu_user'));
-      return parsed?.role === 'admin' || localStorage.getItem('wmsu_demo_admin') === 'true';
+      return parsed?.role === 'admin';
     } catch {
       return false;
     }
@@ -64,14 +65,13 @@ export function Navbar() {
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect logout to the backend session or token
   // invalidation mechanism when implementing authentication.
-  const handleLogout = () => {
+  const handleLogout = async () => {
     try {
-      localStorage.removeItem('wmsu_user');
-      localStorage.removeItem('wmsu_role');
-      localStorage.removeItem('wmsu_demo_admin');
+      await apiFetch(`${API_URL}/api/auth/logout`, { method: 'POST' });
     } catch {
-      // Storage unavailable; ignore
+      // Clear the local session even if the server is unreachable.
     }
+    clearSession();
     setOpen(false);
     navigate('/login');
   };

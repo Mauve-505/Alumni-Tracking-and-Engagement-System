@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './phase2register.css';
+import { apiFetch } from './api.js';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -59,9 +60,14 @@ function App() {
         setError('');
 
         try {
-            const response = await fetch(
-                `${API_URL}/api/alumni/${registered.profile_id}/certificate?requester_id=${registered.id}`,
-                { method: 'POST', body: file }
+            const registrationToken = sessionStorage.getItem('wmsu_token');
+            const response = await apiFetch(
+                `${API_URL}/api/alumni/${registered.profile_id}/certificate`,
+                {
+                    method: 'POST',
+                    headers: registrationToken ? { Authorization: `Bearer ${registrationToken}` } : {},
+                    body: file,
+                }
             );
             let result = {};
             try {

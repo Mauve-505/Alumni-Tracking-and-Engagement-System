@@ -26,7 +26,7 @@ backend/    Express API, PostgreSQL access, schema and migrations
 ```bash
 cd backend
 npm install
-cp .env.example .env        # then edit DATABASE_URL
+cp .env.example .env        # then set DATABASE_URL and JWT_SECRET
 ```
 
 Create an empty PostgreSQL database, then run **one** of:
@@ -45,6 +45,24 @@ npm start
 ```
 
 The API listens on `PORT` (default `5000`). Health check: `GET /api/health`.
+
+## Authentication and roles
+
+- Login returns a signed JWT (Bearer) valid for 8 hours. The frontend sends it as `Authorization: Bearer <token>`.
+- Roles are `alumni` (default) and `admin`. Admin routes require a valid admin session; a client-supplied user id is never accepted as proof of identity.
+- Pending or rejected alumni can sign in to complete their profile and upload a certificate, but cannot access admin functions.
+- Logout revokes all existing tokens for the account through `users.token_version`.
+- `JWT_SECRET` is required. Generate a long random value for each environment and never commit it.
+
+### Create the first administrator
+
+```bash
+cd backend
+# set ADMIN_EMAIL and a strong ADMIN_PASSWORD (12+ chars) in the environment
+npm run admin:create
+```
+
+The script creates the account or promotes an existing one. It is idempotent and refuses weak passwords. No default admin account or password is shipped.
 
 ## Frontend setup
 
@@ -74,15 +92,20 @@ npm test
 
 ```powershell
 $env:DATABASE_URL = "postgresql://postgres@127.0.0.1:5432/alumni_test"
+$env:JWT_SECRET = "test-only-secret"
 npm test
 ```
 
-Never point the smoke test at a development or production database. The `_test` suffix guard is intentional.
+Never point the database tests at a development or production database. The `_test` suffix guard is intentional.
+
+- `authz.test.js` requires both a `_test` database and `JWT_SECRET`. It verifies forged `requester_id` values are ignored, alumni cannot reach admin routes, cross-user edits are blocked, public views omit private fields, RSVP/census identity comes from the token, and logout revokes the token.
 
 ## Known limitations
 
 - The backend has two moderate npm advisories in the dev-only `nodemon` → `minimatch` chain. npm's only offered fix downgrades `nodemon`, so it was intentionally not applied. These packages are not part of the production runtime.
 - Frontend dependencies currently report 0 vulnerabilities.
+- Session tokens are stored in browser storage (localStorage for a normal login, sessionStorage during registration). This requires a strict CSP and an XSS-free frontend; httpOnly cookies are a future hardening option.
+- No browser-based end-to-end test exists yet. Frontend verification currently consists of ESLint and a production build.
 
 ## Database migrations
 
@@ -101,4 +124,4 @@ Backend variables are documented in `backend/.env.example`; frontend variables i
 
 ## Deployment note
 
-This project is being prepared for deployment. Review the environment configuration, restrict CORS to the deployed frontend origin, serve the API over HTTPS, and keep uploads on persistent storage. Do not expose the application publicly until the authentication and authorization remediation in the project plan is complete.
+The application is not deployed yet. Before exposing it publicly: restrict CORS to the deployed frontend origin, serve the API over HTTPS, keep uploads on persistent storage, take database backups, and complete the remaining remediation milestones (single-source content, deployment configuration and monitoring). See `docs/PROGRESS.md` for the current status.

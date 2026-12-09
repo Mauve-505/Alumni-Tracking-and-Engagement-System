@@ -34,6 +34,7 @@ function validateServerEnv() {
     nodeEnv: optionalEnv('NODE_ENV', 'development'),
     port: parsePort(optionalEnv('PORT', '5000')),
     databaseUrl: requireEnv('DATABASE_URL'),
+    jwtSecret: requireEnv('JWT_SECRET'),
     corsOrigin: optionalEnv('CORS_ORIGIN', ''),
   };
 }

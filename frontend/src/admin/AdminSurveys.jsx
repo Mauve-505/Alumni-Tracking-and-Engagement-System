@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./Admin.css";
+import { apiFetch } from "../api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const EMPTY_QUESTION = { question_text: "", question_type: "single_choice", options: "", is_required: true };
 
-function getUser() {
-  try {
-    return JSON.parse(localStorage.getItem("wmsu_user"));
-  } catch {
-    return null;
-  }
-}
-
 async function request(path, options) {
-  const res = await fetch(`${API_URL}${path}`, options);
+  const res = await apiFetch(`${API_URL}${path}`, options);
   const result = await res.json();
   if (!res.ok) throw new Error(result.error || "Request failed.");
   return result.data;
@@ -38,8 +31,7 @@ export default function AdminSurveys() {
   const [busy, setBusy] = useState(false);
 
   const loadSurveys = useCallback(async () => {
-    const user = getUser();
-    const data = await request(`/api/surveys?requester_id=${user.id}`);
+    const data = await request('/api/surveys');
     return data;
   }, []);
 
@@ -61,7 +53,6 @@ export default function AdminSurveys() {
 
   const createSurvey = async (e) => {
     e.preventDefault();
-    const user = getUser();
     setBusy(true);
     setError("");
     setMessage("");
@@ -83,7 +74,7 @@ export default function AdminSurveys() {
       await request("/api/surveys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requester_id: user.id, title, description, status, questions: cleanQuestions }),
+        body: JSON.stringify({ title, description, status, questions: cleanQuestions }),
       });
       setTitle("");
       setDescription("");
@@ -99,10 +90,9 @@ export default function AdminSurveys() {
   };
 
   const showResults = async (surveyId) => {
-    const user = getUser();
     setError("");
     try {
-      setResults(await request(`/api/surveys/${surveyId}/results?requester_id=${user.id}`));
+      setResults(await request(`/api/surveys/${surveyId}/results`));
     } catch (err) {
       setError(err.message || "Could not load results.");
     }

@@ -1,5 +1,4 @@
 const pool = require('../config/db');
-const { checkAdmin } = require('../utils/access');
 
 // GET /api/institutions?q=ateneo      (anyone; feeds the "further education" dropdown)
 exports.list = async (req, res) => {
@@ -18,18 +17,15 @@ exports.list = async (req, res) => {
   }
 };
 
-// POST /api/institutions   body: { requester_id, name, country? }   (admin only)
+// POST /api/institutions   body: { name, country? }   (admin session required)
 exports.create = async (req, res) => {
-  const { requester_id, name, country } = req.body;
+  const { name, country } = req.body;
 
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 200) {
     return res.status(400).json({ error: 'name is required (max 200 characters)' });
   }
 
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
-
     const result = await pool.query(
       `INSERT INTO institutions (name, country) VALUES ($1, COALESCE($2, 'Philippines'))
        RETURNING id, name, country`,

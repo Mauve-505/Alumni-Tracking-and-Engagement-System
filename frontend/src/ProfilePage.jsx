@@ -5,6 +5,7 @@ import logo from "./assets/wmsu-logo.png";
 import { CareerHistory, EducationHistory } from "./HistorySections.jsx";
 import AchievementsSection from "./AchievementsSection.jsx";
 import { COLLEGES as WMSU_COLLEGES, EMPLOYMENT_STATUSES, employmentLabel } from "./colleges.js";
+import { apiFetch, clearSession } from "./api";
 
 // Baseline demonstration profile data if not present in browser storage
 const DEFAULT_PROFILE = {
@@ -102,7 +103,7 @@ export default function ProfilePage() {
     if (!user.profile_id) return;
 
     let cancelled = false;
-    fetch(`${API_URL}/api/alumni/${user.profile_id}`)
+    apiFetch(`${API_URL}/api/alumni/${user.profile_id}`)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Failed to load profile.");
@@ -184,11 +185,10 @@ export default function ProfilePage() {
     }
 
     try {
-      const res = await fetch(`${API_URL}/api/alumni/${user.profile_id}`, {
+      const res = await apiFetch(`${API_URL}/api/alumni/${user.profile_id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          requester_id: user.id,
           first_name: draft.firstName.trim(),
           last_name: draft.lastName.trim(),
           graduation_year: parseInt(draft.gradYear, 10),
@@ -257,8 +257,8 @@ export default function ProfilePage() {
       return;
     }
     try {
-      const res = await fetch(
-        `${API_URL}/api/alumni/${user.profile_id}/photo?requester_id=${user.id}`,
+      const res = await apiFetch(
+        `${API_URL}/api/alumni/${user.profile_id}/photo`,
         { method: "POST", body: file }
       );
       const result = await res.json();
@@ -286,8 +286,8 @@ export default function ProfilePage() {
       return;
     }
     try {
-      const res = await fetch(
-        `${API_URL}/api/alumni/${user.profile_id}/certificate?requester_id=${user.id}`,
+      const res = await apiFetch(
+        `${API_URL}/api/alumni/${user.profile_id}/certificate`,
         { method: "POST", body: file }
       );
       const result = await res.json();
@@ -311,13 +311,13 @@ export default function ProfilePage() {
   // invalidation mechanism when implementing authentication.
   const sessionUser = getUser();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     try {
-      localStorage.removeItem("wmsu_user");
-      localStorage.removeItem("wmsu_role");
+      await apiFetch(`${API_URL}/api/auth/logout`, { method: "POST" });
     } catch {
-      // Storage unavailable
+      // Clear the local session even if the server is unreachable.
     }
+    clearSession();
     navigate("/login");
   };
 
@@ -806,8 +806,8 @@ export default function ProfilePage() {
         {/* CAREER AND EDUCATION HISTORY */}
         {sessionUser && sessionUser.profile_id && !isLoading && !loadError && !isEditing && (
           <div style={{ marginTop: 24 }}>
-            <CareerHistory profileId={sessionUser.profile_id} userId={sessionUser.id} canEdit />
-            <EducationHistory profileId={sessionUser.profile_id} userId={sessionUser.id} canEdit />
+            <CareerHistory profileId={sessionUser.profile_id} canEdit />
+            <EducationHistory profileId={sessionUser.profile_id} canEdit />
             <AchievementsSection profileId={sessionUser.profile_id} />
           </div>
         )}

@@ -3,16 +3,9 @@ import { Link } from "react-router-dom";
 
 import "./Admin.css";
 import { COLLEGES, employmentLabel } from "../colleges.js";
+import { apiFetch } from "../api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
-function getSessionUser() {
-  try {
-    return JSON.parse(localStorage.getItem("wmsu_user"));
-  } catch {
-    return null;
-  }
-}
 
 const EMPTY_TEXT = {
   pending: "No profiles are waiting for verification.",
@@ -38,17 +31,16 @@ export default function AdminVerification() {
   const loading = loadedKey !== requestKey;
 
   useEffect(() => {
-    const user = getSessionUser();
     let cancelled = false;
 
-    const params = new URLSearchParams({ requester_id: user.id });
+    const params = new URLSearchParams();
     if (nameFilter.trim()) params.set("name", nameFilter.trim());
     if (collegeFilter) params.set("college", collegeFilter);
     const url = tab === "pending"
       ? `${API_URL}/api/admin/pending?${params}`
       : `${API_URL}/api/alumni?${params}&status=${tab}`;
 
-    fetch(url)
+    apiFetch(url)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Failed to load alumni.");
@@ -89,15 +81,14 @@ export default function AdminVerification() {
   };
 
   const changeStatus = async (alum, status, why) => {
-    const user = getSessionUser();
     setBusyId(alum.id);
     setError(null);
     setMessage(null);
     try {
-      const res = await fetch(`${API_URL}/api/alumni/${alum.id}/status`, {
+      const res = await apiFetch(`${API_URL}/api/alumni/${alum.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requester_id: user.id, status, reason: why }),
+        body: JSON.stringify({ status, reason: why }),
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Failed to update status.");
@@ -131,15 +122,14 @@ export default function AdminVerification() {
 
   const verifySelected = async () => {
     if (selected.length === 0) return;
-    const user = getSessionUser();
     setBulkBusy(true);
     setError(null);
     setMessage(null);
     try {
-      const res = await fetch(`${API_URL}/api/admin/verify-bulk`, {
+      const res = await apiFetch(`${API_URL}/api/admin/verify-bulk`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requester_id: user.id, ids: selected }),
+        body: JSON.stringify({ ids: selected }),
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Bulk verify failed.");
@@ -154,13 +144,12 @@ export default function AdminVerification() {
     }
   };
 
-  // The certificate is private, so it is fetched with the admin's id and opened as a temporary blob
+  // The certificate is private, so it is fetched with the admin session and opened as a temporary blob
   const viewCertificate = async (alum) => {
-    const user = getSessionUser();
     const tabWindow = window.open("", "_blank");
     setError(null);
     try {
-      const res = await fetch(`${API_URL}/api/alumni/${alum.id}/certificate?requester_id=${user.id}`);
+      const res = await apiFetch(`${API_URL}/api/alumni/${alum.id}/certificate`);
       if (!res.ok) {
         let msg = "Could not load the certificate.";
         try {

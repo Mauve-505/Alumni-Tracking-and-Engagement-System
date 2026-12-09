@@ -10,7 +10,7 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 |---|---|---|
 | M0 | Baseline: migration tracking, environment validation, test harness, lint/build green, dependency triage | **DONE** |
 | M1 | Perimeter hardening: server-side validation, rate limits, CORS, error mapping | **DONE** |
-| M2 | Identity and access control: real authentication, remove `requester_id` trust, public PII removal, certificate/privacy fixes | PENDING |
+| M2 | Identity and access control: real authentication, remove `requester_id` trust, public PII removal, certificate/privacy fixes | **DONE** |
 | M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | PENDING |
 | M4 | Privacy, census, surveys and profile completeness | PENDING |
 | M5 | Operational readiness: persistent uploads, deployment configuration, monitoring, backups | PENDING |
@@ -76,6 +76,44 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 
 The temporary PostgreSQL 18.6 cluster (port 55433) was removed after testing. No production or development database was accessed.
 
+## M2 verification evidence
+
+### Authentication and authorization (SEC-01, SEC-02, SEC-09, SEC-12, DEP-01)
+- Login and registration issue an 8-hour HS256 JWT (Bearer). `JWT_SECRET` is required at startup.
+- `requireAuth` loads the user and profile from PostgreSQL and rejects revoked `token_version`; `requireAdmin` and `requireAlumniProfile` gate roles; `optionalAuth` supports public pages that behave differently for admins.
+- Logout increments `users.token_version`, revoking all existing tokens.
+- `wmsu_demo_admin` and localStorage role-based admin bypasses were removed.
+- No `requester_id` remains in authorization code (verified by repository search; comments and deliberate forged-ID tests excluded).
+
+### Privacy and ownership (SEC-03, SEC-04, SEC-05, SEC-06, FUNC-10)
+- Public profile views omit `user_id`, email, phone and address; pending/rejected profiles are hidden from non-owners.
+- `can_edit` is computed server-side.
+- Certificates are owner/admin only.
+- Census, RSVP and survey-answer identity is derived from the session.
+- Registration certificate upload uses the signed token issued at registration.
+
+### Admin bootstrap (FUNC-05, DB-06, DEP-02)
+- `npm run admin:create` creates or promotes an administrator. Verified idempotent; rejects passwords under 12 characters.
+
+### Migration 001
+- Fresh setup includes `users.token_version` (`NOT NULL DEFAULT 0`).
+- Restored database with `000`/`002` already recorded: only `001` applied; existing user/profile preserved; second run was a no-op.
+- Failed-migration probe rolled back with no ledger row.
+
+### Test results (actual)
+| Check | Result |
+|---|---|
+| `npm test` without database or `JWT_SECRET` | 6 passed, 2 skipped |
+| `npm test` with disposable `_test` database and `JWT_SECRET` | 8 passed, 0 failed |
+| `npm run lint` (frontend) | PASS |
+| `npm run build` (frontend) | PASS |
+| `npm audit` frontend | 0 vulnerabilities |
+| `npm audit` backend | 2 moderate, dev-only |
+| Server startup + `GET /api/health` | PASS (`health: ok`) |
+| Missing `JWT_SECRET` startup | Fail-fast, exit 1 with clear message |
+
+Environment: disposable PostgreSQL 18.6 cluster on port 55434, removed after testing. The installed service on port 5432 was never touched.
+
 ## Git checkpoints
 
 | Commit | Purpose |
@@ -83,3 +121,4 @@ The temporary PostgreSQL 18.6 cluster (port 55433) was removed after testing. No
 | `4095272` | Baseline before remediation |
 | `6deb55e` | M0-A: migration tracking, env validation, test harness |
 | `d97d47d` | M0-B: lint fixes, dependency triage, database verification, documentation |
+| `9d5adcb` | M1: validation, rate limiting, strict CORS, error mapping |

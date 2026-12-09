@@ -1,5 +1,4 @@
 const pool = require('../config/db');
-const { checkAdmin } = require('../utils/access');
 
 function validId(value) {
   const validType =
@@ -15,16 +14,13 @@ function sendError(res, err) {
 
 exports.listPosts = async (req, res) => {
   try {
-    const access = req.query.requester_id
-      ? await checkAdmin(req.query.requester_id)
-      : { ok: false };
-    const includeDrafts = access.ok && req.query.include_drafts === 'true';
+    const includeDrafts = req.user?.role === 'admin' && req.query.include_drafts === 'true';
     const filter = includeDrafts
       ? ''
       : `WHERE p.status = 'published'
          OR (p.status = 'scheduled' AND p.scheduled_at IS NOT NULL AND p.scheduled_at <= NOW())`;
     const result = await pool.query(
-      `SELECT p.id, p.author_id, p.title, p.content, p.type, p.category,
+      `SELECT p.id, p.title, p.content, p.type, p.category,
               p.image_url, p.status, p.scheduled_at, p.published_at,
               u.email AS author_email
        FROM posts p
@@ -39,7 +35,7 @@ exports.listPosts = async (req, res) => {
 };
 
 exports.createPost = async (req, res) => {
-  const { requester_id, title, content, type = 'news', category, image_url, status = 'published', scheduled_at } = req.body;
+  const { title, content, type = 'news', category, image_url, status = 'published', scheduled_at } = req.body;
   if (typeof title !== 'string' || !title.trim() || typeof content !== 'string' || !content.trim()) {
     return res.status(400).json({ error: 'title and content are required' });
   }
@@ -57,13 +53,11 @@ exports.createPost = async (req, res) => {
   }
 
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query(
       `INSERT INTO posts (author_id, title, content, type, category, image_url, status, scheduled_at, published_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
       [
-        requester_id,
+        req.user.id,
         title.trim(),
         content.trim(),
         type,
@@ -82,7 +76,7 @@ exports.createPost = async (req, res) => {
 
 exports.updatePost = async (req, res) => {
   const { id } = req.params;
-  const { requester_id, title, content, type, category, image_url, status, scheduled_at } = req.body;
+  const { title, content, type, category, image_url, status, scheduled_at } = req.body;
   if (!validId(id)) return res.status(400).json({ error: 'Invalid post id' });
   if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
     return res.status(400).json({ error: 'title cannot be empty' });
@@ -107,8 +101,6 @@ exports.updatePost = async (req, res) => {
   }
 
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query(
       `UPDATE posts SET
          title = COALESCE($1, title),
@@ -150,8 +142,6 @@ exports.deletePost = async (req, res) => {
   const { id } = req.params;
   if (!validId(id)) return res.status(400).json({ error: 'Invalid post id' });
   try {
-    const access = await checkAdmin(req.query.requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query('DELETE FROM posts WHERE id = $1 RETURNING id', [id]);
     if (!result.rows.length) return res.status(404).json({ error: 'Post not found' });
     res.json({ data: { id: result.rows[0].id } });
@@ -163,13 +153,10 @@ exports.deletePost = async (req, res) => {
 exports.listEvents = async (req, res) => {
   try {
     let profileFilter = null;
-    if (req.query.requester_id) {
+    if (req.user?.profileId) {
       const profile = await pool.query(
-        `SELECT p.college, p.graduation_year
-         FROM alumni_profiles p
-         JOIN users u ON u.id = p.user_id
-         WHERE u.id = $1`,
-        [req.query.requester_id]
+        'SELECT college, graduation_year FROM alumni_profiles WHERE id = $1',
+        [req.user.profileId]
       );
       if (profile.rows.length) profileFilter = profile.rows[0];
     }
@@ -183,7 +170,7 @@ exports.listEvents = async (req, res) => {
     const result = await pool.query(
       `SELECT e.id, e.title, e.description, e.location, e.event_date,
               e.image_url, e.target_college, e.target_batch,
-              e.created_by, e.created_at,
+              e.created_at,
               COUNT(r.id)::int AS rsvp_count,
               COUNT(r.id) FILTER (WHERE r.response = 'going')::int AS going_count,
               COUNT(r.id) FILTER (WHERE r.response = 'maybe')::int AS maybe_count,
@@ -202,7 +189,7 @@ exports.listEvents = async (req, res) => {
 };
 
 exports.createEvent = async (req, res) => {
-  const { requester_id, title, description, location, event_date, image_url, target_college, target_batch } = req.body;
+  const { title, description, location, event_date, image_url, target_college, target_batch } = req.body;
   if (typeof title !== 'string' || !title.trim() || !event_date || Number.isNaN(Date.parse(event_date))) {
     return res.status(400).json({ error: 'A title and valid event_date are required' });
   }
@@ -214,12 +201,10 @@ exports.createEvent = async (req, res) => {
   }
 
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query(
       `INSERT INTO events (title, description, location, event_date, image_url, target_college, target_batch, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [title.trim(), description ?? null, location ?? null, event_date, image_url ?? null, target_college ?? null, target_batch ?? null, requester_id]
+      [title.trim(), description ?? null, location ?? null, event_date, image_url ?? null, target_college ?? null, target_batch ?? null, req.user.id]
     );
     res.status(201).json({ data: result.rows[0] });
   } catch (err) {
@@ -229,7 +214,7 @@ exports.createEvent = async (req, res) => {
 
 exports.updateEvent = async (req, res) => {
   const { id } = req.params;
-  const { requester_id, title, description, location, event_date, image_url, target_college, target_batch } = req.body;
+  const { title, description, location, event_date, image_url, target_college, target_batch } = req.body;
   if (!validId(id)) return res.status(400).json({ error: 'Invalid event id' });
   if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
     return res.status(400).json({ error: 'title cannot be empty' });
@@ -248,8 +233,6 @@ exports.updateEvent = async (req, res) => {
   }
 
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query(
       `UPDATE events SET
          title = COALESCE($1, title),
@@ -287,8 +270,6 @@ exports.deleteEvent = async (req, res) => {
   const { id } = req.params;
   if (!validId(id)) return res.status(400).json({ error: 'Invalid event id' });
   try {
-    const access = await checkAdmin(req.query.requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query('DELETE FROM events WHERE id = $1 RETURNING id', [id]);
     if (!result.rows.length) return res.status(404).json({ error: 'Event not found' });
     res.json({ data: { id: result.rows[0].id } });
@@ -299,21 +280,13 @@ exports.deleteEvent = async (req, res) => {
 
 exports.submitRsvp = async (req, res) => {
   const { id: eventId } = req.params;
-  const { requester_id, response } = req.body;
+  const { response } = req.body;
   if (!validId(eventId)) return res.status(400).json({ error: 'Invalid event id' });
   if (!['going', 'maybe', 'declined'].includes(response)) {
     return res.status(400).json({ error: "response must be 'going', 'maybe', or 'declined'" });
   }
-  if (!validId(requester_id)) return res.status(400).json({ error: 'requester_id is required' });
 
   try {
-    const profile = await pool.query(
-      `SELECT p.id FROM alumni_profiles p
-       JOIN users u ON u.id = p.user_id
-       WHERE u.id = $1 AND u.role = 'alumni'`,
-      [requester_id]
-    );
-    if (!profile.rows.length) return res.status(404).json({ error: 'Alumni profile not found' });
     const event = await pool.query('SELECT id FROM events WHERE id = $1', [eventId]);
     if (!event.rows.length) return res.status(404).json({ error: 'Event not found' });
     const result = await pool.query(
@@ -322,7 +295,7 @@ exports.submitRsvp = async (req, res) => {
        ON CONFLICT (event_id, profile_id)
        DO UPDATE SET response = EXCLUDED.response
        RETURNING *`,
-      [eventId, profile.rows[0].id, response]
+      [eventId, req.user.profileId, response]
     );
     const counts = await pool.query(
       `SELECT COUNT(*)::int AS total,
@@ -345,8 +318,6 @@ exports.listRsvps = async (req, res) => {
     return res.status(400).json({ error: 'Invalid event id' });
   }
   try {
-    const access = await checkAdmin(req.query.requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     if (eventId !== undefined) {
       const event = await pool.query('SELECT id FROM events WHERE id = $1', [eventId]);
       if (!event.rows.length) return res.status(404).json({ error: 'Event not found' });
@@ -373,7 +344,7 @@ exports.listRsvps = async (req, res) => {
 
 exports.markAttendance = async (req, res) => {
   const { id: eventId } = req.params;
-  const { requester_id, profile_id, attended } = req.body;
+  const { profile_id, attended } = req.body;
   if (!validId(eventId) || !validId(profile_id)) {
     return res.status(400).json({ error: 'Valid event id and profile_id are required' });
   }
@@ -381,8 +352,6 @@ exports.markAttendance = async (req, res) => {
     return res.status(400).json({ error: 'attended must be a boolean' });
   }
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query(
       `UPDATE event_rsvps SET attended = $1
        WHERE event_id = $2 AND profile_id = $3

@@ -2,16 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './log-in.css';
 import building from './assets/wmsu-building.png';
-
-const ROLE_KEY = 'wmsu_role';
-
-const saveRole = (role) => {
-  try {
-    localStorage.setItem(ROLE_KEY, role);
-  } catch {
-    // Storage unavailable; ignore.
-  }
-};
+import { saveSession } from './api';
 
 const API_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -73,18 +64,12 @@ function App() {
     setIsSubmitting(true);
 
     try {
-      const user = await loginRequest(credentials);
+      const { token, ...sessionUser } = await loginRequest(credentials);
 
-      saveRole(user.role);
-
-      try {
-        localStorage.setItem('wmsu_user', JSON.stringify(user));
-      } catch {
-        // Storage unavailable; ignore.
-      }
+      saveSession(sessionUser, token);
 
       // Redirect to the Homepage on successful login
-      navigate(user.role === 'admin' ? '/admin' : '/home');
+      navigate(sessionUser.role === 'admin' ? '/admin' : '/home');
     } catch (err) {
       // Do not redirect when login fails; present error feedback
       alert(err.message || 'Unable to log in.');

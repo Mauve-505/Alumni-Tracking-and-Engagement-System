@@ -3,16 +3,9 @@ import { Link } from "react-router-dom";
 
 import "./Admin.css";
 import { employmentLabel } from "../colleges.js";
+import { apiFetch } from "../api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
-function getSessionUser() {
-  try {
-    return JSON.parse(localStorage.getItem("wmsu_user"));
-  } catch {
-    return null;
-  }
-}
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
@@ -22,10 +15,9 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const user = getSessionUser();
     let cancelled = false;
 
-    fetch(`${API_URL}/api/admin/dashboard?requester_id=${user.id}`)
+    apiFetch(`${API_URL}/api/admin/dashboard`)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Failed to load dashboard.");
@@ -44,8 +36,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    const user = getSessionUser();
-    fetch(`${API_URL}/api/admin/audit-log?requester_id=${user.id}&limit=10`)
+    apiFetch(`${API_URL}/api/admin/audit-log?limit=10`)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Failed to load activity.");

@@ -1,22 +1,12 @@
 const pool = require('../config/db');
-const { checkAdmin } = require('../utils/access');
 
 function validId(value) {
   return (typeof value === 'number' && Number.isInteger(value)) ||
     (typeof value === 'string' && /^\d+$/.test(value));
 }
 
-async function getProfileForUser(requesterId) {
-  if (!validId(requesterId)) return null;
-  const result = await pool.query(
-    "SELECT p.id, p.first_name, p.last_name, u.email FROM alumni_profiles p JOIN users u ON u.id = p.user_id WHERE u.id = $1 AND u.role = 'alumni'",
-    [requesterId]
-  );
-  return result.rows[0] || null;
-}
-
 exports.createSurvey = async (req, res) => {
-  const { requester_id, title, description, status = 'draft', opens_at, closes_at, questions = [] } = req.body;
+  const { title, description, status = 'draft', opens_at, closes_at, questions = [] } = req.body;
   if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'title is required' });
   if (!['draft', 'open', 'closed'].includes(status)) return res.status(400).json({ error: 'Invalid survey status' });
   if (!Array.isArray(questions) || questions.length > 100) return res.status(400).json({ error: 'questions must be a list' });
@@ -32,15 +22,13 @@ exports.createSurvey = async (req, res) => {
     return res.status(400).json({ error: 'Invalid survey question or choices' });
   }
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       const survey = await client.query(
         `INSERT INTO surveys (title, description, status, opens_at, closes_at, created_by)
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-        [title.trim(), description?.trim() || null, status, opens_at || null, closes_at || null, requester_id]
+        [title.trim(), description?.trim() || null, status, opens_at || null, closes_at || null, req.user.id]
       );
       for (let i = 0; i < questions.length; i += 1) {
         const q = questions[i];
@@ -68,8 +56,8 @@ exports.createSurvey = async (req, res) => {
 
 exports.listSurveys = async (req, res) => {
   try {
-    const access = req.query.requester_id ? await checkAdmin(req.query.requester_id) : { ok: false };
-    const where = access.ok
+    const isAdmin = req.user?.role === 'admin';
+    const where = isAdmin
       ? ''
       : `WHERE status = 'open' AND (opens_at IS NULL OR opens_at <= NOW()) AND (closes_at IS NULL OR closes_at >= NOW())`;
     const result = await pool.query(
@@ -95,11 +83,11 @@ exports.getSurvey = async (req, res) => {
   try {
     const survey = await pool.query('SELECT * FROM surveys WHERE id = $1', [id]);
     if (!survey.rows.length) return res.status(404).json({ error: 'Survey not found' });
-    const access = req.query.requester_id ? await checkAdmin(req.query.requester_id) : { ok: false };
+    const isAdmin = req.user?.role === 'admin';
     const active = survey.rows[0].status === 'open' &&
       (!survey.rows[0].opens_at || new Date(survey.rows[0].opens_at) <= new Date()) &&
       (!survey.rows[0].closes_at || new Date(survey.rows[0].closes_at) >= new Date());
-    if (!access.ok && !active) return res.status(403).json({ error: 'Survey is not open' });
+    if (!isAdmin && !active) return res.status(403).json({ error: 'Survey is not open' });
     const questions = await pool.query(
       'SELECT * FROM survey_questions WHERE survey_id = $1 ORDER BY position ASC, id ASC',
       [id]
@@ -113,9 +101,9 @@ exports.getSurvey = async (req, res) => {
 
 exports.submitSurveyAnswers = async (req, res) => {
   const { id } = req.params;
-  const { requester_id, answers } = req.body;
-  if (!validId(id) || !validId(requester_id) || !answers || typeof answers !== 'object' || Array.isArray(answers)) {
-    return res.status(400).json({ error: 'Valid survey id, requester_id, and answers are required' });
+  const { answers } = req.body;
+  if (!validId(id) || !answers || typeof answers !== 'object' || Array.isArray(answers)) {
+    return res.status(400).json({ error: 'Valid survey id and answers are required' });
   }
   const client = await pool.connect();
   try {
@@ -128,8 +116,6 @@ exports.submitSurveyAnswers = async (req, res) => {
       [id]
     );
     if (!survey.rows.length) throw Object.assign(new Error('Survey is not open'), { status: 404 });
-    const profile = await getProfileForUser(requester_id);
-    if (!profile) throw Object.assign(new Error('Alumni profile not found'), { status: 404 });
     const questions = await client.query('SELECT * FROM survey_questions WHERE survey_id = $1', [id]);
     const questionIds = new Set(questions.rows.map((question) => String(question.id)));
     if (Object.keys(answers).some((questionId) => !questionIds.has(questionId))) {
@@ -165,7 +151,7 @@ exports.submitSurveyAnswers = async (req, res) => {
        VALUES ($1,$2)
        ON CONFLICT (survey_id, profile_id) DO UPDATE SET submitted_at = NOW()
        RETURNING id`,
-      [id, profile.id]
+      [id, req.user.profileId]
     );
     await client.query('DELETE FROM survey_answers WHERE response_id = $1', [response.rows[0].id]);
     for (const question of questions.rows) {
@@ -177,7 +163,7 @@ exports.submitSurveyAnswers = async (req, res) => {
       }
     }
     await client.query('COMMIT');
-    res.json({ data: { survey_id: Number(id), profile_id: profile.id, submitted: true } });
+    res.json({ data: { survey_id: Number(id), profile_id: req.user.profileId, submitted: true } });
   } catch (err) {
     await client.query('ROLLBACK');
     if (err.status) return res.status(err.status).json({ error: err.message });
@@ -190,11 +176,8 @@ exports.submitSurveyAnswers = async (req, res) => {
 
 exports.surveyResults = async (req, res) => {
   const { id } = req.params;
-  const { requester_id } = req.query;
   if (!validId(id)) return res.status(400).json({ error: 'Invalid survey id' });
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const survey = await pool.query('SELECT * FROM surveys WHERE id = $1', [id]);
     if (!survey.rows.length) return res.status(404).json({ error: 'Survey not found' });
     const questions = await pool.query(
@@ -220,8 +203,6 @@ exports.surveyResults = async (req, res) => {
 
 exports.submitCensus = async (req, res) => {
   const payload = req.body;
-  const { requester_id, email } = payload;
-  if (!email || typeof email !== 'string') return res.status(400).json({ error: 'email is required' });
   try {
     const result = await pool.query(
       `UPDATE alumni_profiles p SET
@@ -234,10 +215,7 @@ exports.submitCensus = async (req, res) => {
          address = COALESCE($7, p.address),
          employment_status = COALESCE($8, p.employment_status),
          updated_at = NOW()
-       FROM users u
-       WHERE p.user_id = u.id
-         AND ($9::int IS NULL OR u.id = $9)
-         AND u.email = $10
+       WHERE p.id = $9
        RETURNING p.id`,
       [
         payload.first_name || null,
@@ -248,8 +226,7 @@ exports.submitCensus = async (req, res) => {
         payload.contact_number || null,
         payload.current_location || null,
         payload.employment_status || null,
-        validId(requester_id) ? Number(requester_id) : null,
-        email,
+        req.user.profileId,
       ]
     );
     if (!result.rows.length) return res.status(404).json({ error: 'Alumni profile not found' });
@@ -272,9 +249,9 @@ exports.submitCensus = async (req, res) => {
       `INSERT INTO survey_responses (survey_id, profile_id)
        VALUES ($1,$2)
        ON CONFLICT (survey_id, profile_id) DO UPDATE SET submitted_at = NOW()`,
-      [census.rows[0].id, result.rows[0].id]
+      [census.rows[0].id, req.user.profileId]
     );
-    res.status(201).json({ data: { profile_id: result.rows[0].id, census: payload } });
+    res.status(201).json({ data: { profile_id: req.user.profileId, census: payload } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

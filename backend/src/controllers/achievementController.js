@@ -1,5 +1,4 @@
 const pool = require('../config/db');
-const { checkAdmin } = require('../utils/access');
 
 function validId(value) {
   return (typeof value === 'number' && Number.isInteger(value)) ||
@@ -35,7 +34,7 @@ exports.listAchievements = async (req, res) => {
 };
 
 exports.createAchievement = async (req, res) => {
-  const { requester_id, profile_id, title, description, achievement_date, image_url, is_featured = false } = req.body;
+  const { profile_id, title, description, achievement_date, image_url, is_featured = false } = req.body;
   if (!validId(profile_id) || typeof title !== 'string' || !title.trim()) {
     return res.status(400).json({ error: 'profile_id and title are required' });
   }
@@ -43,8 +42,6 @@ exports.createAchievement = async (req, res) => {
     return res.status(400).json({ error: 'is_featured must be a boolean' });
   }
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const profile = await pool.query('SELECT id FROM alumni_profiles WHERE id = $1', [profile_id]);
     if (!profile.rows.length) return res.status(404).json({ error: 'Alumni profile not found' });
     const result = await pool.query(
@@ -62,13 +59,11 @@ exports.createAchievement = async (req, res) => {
 
 exports.featureAchievement = async (req, res) => {
   const { id } = req.params;
-  const { requester_id, is_featured } = req.body;
+  const { is_featured } = req.body;
   if (!validId(id) || typeof is_featured !== 'boolean') {
     return res.status(400).json({ error: 'A valid achievement id and is_featured boolean are required' });
   }
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const result = await pool.query(
       'UPDATE achievements SET is_featured = $1 WHERE id = $2 RETURNING *',
       [is_featured, id]

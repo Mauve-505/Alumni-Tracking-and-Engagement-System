@@ -5,7 +5,6 @@ const id = z.union([
   z.number().int().positive(),
   z.string().regex(/^\d+$/, 'Must be a positive id'),
 ]);
-const optionalId = id.optional();
 
 const email = z
   .string()
@@ -56,7 +55,6 @@ const login = z.object({
 
 // Alumni profile
 const profileUpdate = z.object({
-  requester_id: optionalId,
   first_name: z.string().trim().min(1).max(100).optional(),
   last_name: z.string().trim().min(1).max(100).optional(),
   graduation_year: z.number().int().min(1900).max(2100).nullish(),
@@ -71,7 +69,6 @@ const profileUpdate = z.object({
 
 // Employment history
 const employmentCreate = z.object({
-  requester_id: optionalId,
   company: z.string().trim().min(1).max(150),
   position: z.string().trim().min(1).max(150),
   industry: z.string().max(100).nullish(),
@@ -81,7 +78,6 @@ const employmentCreate = z.object({
 });
 
 const employmentUpdate = z.object({
-  requester_id: optionalId,
   company: z.string().trim().min(1).max(150).optional(),
   position: z.string().trim().min(1).max(150).optional(),
   industry: z.string().max(100).nullish(),
@@ -92,7 +88,6 @@ const employmentUpdate = z.object({
 
 // Education history
 const educationCreate = z.object({
-  requester_id: optionalId,
   institution_id: z.number().int().positive().nullish(),
   institution: z.string().max(150).nullish(),
   level: educationLevel.nullish(),
@@ -104,7 +99,6 @@ const educationUpdate = educationCreate;
 
 // Posts
 const postCreate = z.object({
-  requester_id: optionalId,
   title: z.string().trim().min(1).max(200),
   content: z.string().trim().min(1).max(20000),
   type: z.enum(['news', 'update']).optional(),
@@ -115,7 +109,6 @@ const postCreate = z.object({
 });
 
 const postUpdate = z.object({
-  requester_id: optionalId,
   title: z.string().trim().min(1).max(200).optional(),
   content: z.string().trim().min(1).max(20000).optional(),
   type: z.enum(['news', 'update']).optional(),
@@ -131,7 +124,6 @@ const targetBatch = z
   .nullish();
 
 const eventCreate = z.object({
-  requester_id: optionalId,
   title: z.string().trim().min(1).max(200),
   description: z.string().max(5000).nullish(),
   location: z.string().max(200).nullish(),
@@ -142,7 +134,6 @@ const eventCreate = z.object({
 });
 
 const eventUpdate = z.object({
-  requester_id: optionalId,
   title: z.string().trim().min(1).max(200).optional(),
   description: z.string().max(5000).nullish(),
   location: z.string().max(200).nullish(),
@@ -153,25 +144,21 @@ const eventUpdate = z.object({
 });
 
 const rsvp = z.object({
-  requester_id: id,
   response: z.enum(['going', 'maybe', 'declined']),
 });
 
 const attendance = z.object({
-  requester_id: optionalId,
   profile_id: id,
   attended: z.boolean(),
 });
 
 // Institutions and achievements
 const institutionCreate = z.object({
-  requester_id: optionalId,
   name: z.string().trim().min(1).max(200),
   country: z.string().max(80).nullish(),
 });
 
 const achievementCreate = z.object({
-  requester_id: optionalId,
   profile_id: id,
   title: z.string().trim().min(1).max(200),
   description: z.string().max(2000).nullish(),
@@ -181,7 +168,6 @@ const achievementCreate = z.object({
 });
 
 const achievementFeature = z.object({
-  requester_id: optionalId,
   is_featured: z.boolean(),
 });
 
@@ -194,7 +180,6 @@ const surveyQuestion = z.object({
 });
 
 const surveyCreate = z.object({
-  requester_id: optionalId,
   title: z.string().trim().min(1).max(200),
   description: z.string().max(5000).nullish(),
   status: surveyStatus.optional(),
@@ -204,12 +189,10 @@ const surveyCreate = z.object({
 });
 
 const surveyAnswers = z.object({
-  requester_id: id,
   answers: z.record(z.string(), z.unknown()),
 });
 
 const census = z.object({
-  requester_id: optionalId,
   email,
   first_name: z.string().max(100).optional(),
   last_name: z.string().max(100).optional(),
@@ -232,18 +215,15 @@ const census = z.object({
 
 // Admin operations
 const setStatus = z.object({
-  requester_id: optionalId,
   status: profileStatus,
   reason: z.string().max(500).optional(),
 });
 
 const bulkVerify = z.object({
-  requester_id: optionalId,
   ids: z.array(id).min(1).max(200),
 });
 
 const deleteRecord = z.object({
-  requester_id: optionalId,
 });
 
 module.exports = {

@@ -1,16 +1,16 @@
 const fs = require('fs');
 const pool = require('../config/db');
-const { checkProfileAccess, checkAdmin } = require('../utils/access');
+const { checkProfileAccess } = require('../utils/access');
 const { saveFile, resolveUpload, deleteUpload } = require('../utils/files');
 
 const IMAGE_TYPES = ['jpg', 'png', 'webp'];
 const DOCUMENT_TYPES = ['jpg', 'png', 'webp', 'pdf'];
 
-// POST /api/alumni/:id/photo?requester_id=1     (body = the image file)
+// POST /api/alumni/:id/photo     (body = the image file)
 exports.profilePhoto = async (req, res) => {
   const { id } = req.params;
   try {
-    const access = await checkProfileAccess(id, req.query.requester_id);
+    const access = await checkProfileAccess(id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const saved = saveFile('photos', req.body, IMAGE_TYPES);
@@ -33,12 +33,12 @@ exports.profilePhoto = async (req, res) => {
   }
 };
 
-// POST /api/alumni/:id/certificate?requester_id=1     (body = image or PDF)
+// POST /api/alumni/:id/certificate     (body = image or PDF)
 // Private: only the owner and admins can view it again (see viewCertificate).
 exports.certificate = async (req, res) => {
   const { id } = req.params;
   try {
-    const access = await checkProfileAccess(id, req.query.requester_id);
+    const access = await checkProfileAccess(id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const saved = saveFile('certificates', req.body, DOCUMENT_TYPES);
@@ -66,11 +66,11 @@ exports.certificate = async (req, res) => {
   }
 };
 
-// GET /api/alumni/:id/certificate?requester_id=1     (owner or admin only)
+// GET /api/alumni/:id/certificate     (owner or admin only)
 exports.viewCertificate = async (req, res) => {
   const { id } = req.params;
   try {
-    const access = await checkProfileAccess(id, req.query.requester_id);
+    const access = await checkProfileAccess(id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const result = await pool.query('SELECT certificate_url FROM alumni_profiles WHERE id = $1', [id]);
@@ -93,12 +93,9 @@ exports.viewCertificate = async (req, res) => {
   }
 };
 
-// POST /api/uploads/image?requester_id=1     (admin only; for post and event images)
+// POST /api/uploads/image     (admin only; for post and event images)
 exports.adminImage = async (req, res) => {
   try {
-    const access = await checkAdmin(req.query.requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
-
     const saved = saveFile('images', req.body, IMAGE_TYPES);
     if (!saved.ok) return res.status(400).json({ error: saved.error });
 

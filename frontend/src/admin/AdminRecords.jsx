@@ -2,16 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./Admin.css";
 import { COLLEGES, EMPLOYMENT_STATUSES } from "../colleges.js";
+import { apiFetch } from "../api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
-function getUser() {
-  try {
-    return JSON.parse(localStorage.getItem("wmsu_user"));
-  } catch {
-    return null;
-  }
-}
 
 function csvCell(value) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
@@ -29,10 +22,9 @@ export default function AdminRecords() {
   const [loading, setLoading] = useState(true);
 
   const loadRecords = useCallback(async () => {
-    const user = getUser();
-    const params = new URLSearchParams({ requester_id: user.id });
+    const params = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => value && params.set(key, value));
-    const res = await fetch(`${API_URL}/api/admin/records?${params}`);
+    const res = await apiFetch(`${API_URL}/api/admin/records?${params}`);
     const result = await res.json();
     if (!res.ok) throw new Error(result.error || "Failed to load alumni records.");
     return result.data;
@@ -69,14 +61,12 @@ export default function AdminRecords() {
 
   const saveEdit = async (e) => {
     e.preventDefault();
-    const user = getUser();
     setError("");
     try {
-      const res = await fetch(`${API_URL}/api/alumni/${editing.id}`, {
+      const res = await apiFetch(`${API_URL}/api/alumni/${editing.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          requester_id: user.id,
           first_name: editing.first_name,
           last_name: editing.last_name,
           college: editing.college || null,
@@ -97,13 +87,10 @@ export default function AdminRecords() {
 
   const deleteRecord = async (record) => {
     if (!window.confirm(`Permanently delete ${record.first_name} ${record.last_name} and their account?`)) return;
-    const user = getUser();
     setError("");
     try {
-      const res = await fetch(`${API_URL}/api/admin/records/${record.id}`, {
+      const res = await apiFetch(`${API_URL}/api/admin/records/${record.id}`, {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requester_id: user.id }),
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Failed to delete record.");

@@ -16,14 +16,14 @@ exports.list = async (req, res) => {
 
 exports.add = async (req, res) => {
   const { profileId } = req.params;
-  const { requester_id, company, position, industry, start_date, end_date, is_current } = req.body;
+  const { company, position, industry, start_date, end_date, is_current } = req.body;
 
   if (!company || !position) {
     return res.status(400).json({ error: 'company and position are required' });
   }
 
   try {
-    const access = await checkProfileAccess(profileId, requester_id);
+    const access = await checkProfileAccess(profileId, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const current = !!is_current;
@@ -42,14 +42,14 @@ exports.add = async (req, res) => {
 
 exports.update = async (req, res) => {
   const { id } = req.params;
-  const { requester_id, company, position, industry, start_date, end_date, is_current } = req.body;
+  const { company, position, industry, start_date, end_date, is_current } = req.body;
 
   try {
     const record = await pool.query('SELECT profile_id FROM employment_history WHERE id = $1', [id]);
     if (record.rows.length === 0) {
       return res.status(404).json({ error: 'Employment record not found' });
     }
-    const access = await checkProfileAccess(record.rows[0].profile_id, requester_id);
+    const access = await checkProfileAccess(record.rows[0].profile_id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const result = await pool.query(
@@ -72,14 +72,13 @@ exports.update = async (req, res) => {
 
 exports.remove = async (req, res) => {
   const { id } = req.params;
-  const requester_id = req.query.requester_id;
 
   try {
     const record = await pool.query('SELECT profile_id FROM employment_history WHERE id = $1', [id]);
     if (record.rows.length === 0) {
       return res.status(404).json({ error: 'Employment record not found' });
     }
-    const access = await checkProfileAccess(record.rows[0].profile_id, requester_id);
+    const access = await checkProfileAccess(record.rows[0].profile_id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     await pool.query('DELETE FROM employment_history WHERE id = $1', [id]);

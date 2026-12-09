@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './register.css';
 import { COLLEGES as COLLEGE_DEPARTMENTS } from './colleges.js';
+import { apiFetch } from './api.js';
 
 const COUNTRY_CODES = [
   { code: '+63', label: 'PH +63' },
@@ -61,12 +62,15 @@ async function registerUser({
 
 // Saves the phone number on the new profile (best effort: a failure here
 // should not stop the registration).
-async function savePhone(profileId, requesterId, phone) {
+async function savePhone(profileId, phone, token) {
   try {
-    await fetch(`${API_URL}/api/alumni/${profileId}`, {
+    await apiFetch(`${API_URL}/api/alumni/${profileId}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requester_id: requesterId, phone }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ phone }),
     });
   } catch {
     // ignore
@@ -125,14 +129,20 @@ function App() {
         college: formData.collegeDepartment,
       });
 
-      await savePhone(created.profile_id, created.id, `${countryCode}${formData.phone}`);
+      try {
+        sessionStorage.setItem('wmsu_token', created.token);
+      } catch {
+        // storage unavailable; the next page will ask the user to start over
+      }
+
+      await savePhone(created.profile_id, `${countryCode}${formData.phone}`, created.token);
 
       // The next step (certificate upload) needs to know who just registered.
       // sessionStorage is used on purpose so this is NOT treated as a login.
       try {
         sessionStorage.setItem(
           'wmsu_register',
-          JSON.stringify({ id: created.id, profile_id: created.profile_id, email: created.email })
+          JSON.stringify({ profile_id: created.profile_id, email: created.email })
         );
       } catch {
         // storage unavailable; the next page will ask the user to start over

@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import "./HistorySections.css";
+import { apiFetch } from "./api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 async function request(url, options) {
-  const res = await fetch(url, options);
+  const res = await apiFetch(url, options);
   let result;
   try {
     result = await res.json();
@@ -60,7 +61,7 @@ function payloadFromForm(fields, form) {
   return payload;
 }
 
-function RecordSection({ title, path, fields, profileId, userId, canEdit, emptyText, renderItem }) {
+function RecordSection({ title, path, fields, profileId, canEdit, emptyText, renderItem }) {
   const [items, setItems] = useState([]);
   const [loadedKey, setLoadedKey] = useState(null);
   const [error, setError] = useState(null);
@@ -148,7 +149,7 @@ function RecordSection({ title, path, fields, profileId, userId, canEdit, emptyT
     setSaving(true);
     setError(null);
     try {
-      const body = JSON.stringify({ requester_id: userId, ...payloadFromForm(fields, form) });
+      const body = JSON.stringify(payloadFromForm(fields, form));
       const headers = { "Content-Type": "application/json" };
       if (editingId === "new") {
         await request(`${API_URL}/api/alumni/${profileId}/${path}`, { method: "POST", headers, body });
@@ -167,7 +168,7 @@ function RecordSection({ title, path, fields, profileId, userId, canEdit, emptyT
   const handleDelete = async (item) => {
     if (!window.confirm("Delete this record?")) return;
     try {
-      await request(`${API_URL}/api/${path}/${item.id}?requester_id=${userId}`, { method: "DELETE" });
+      await request(`${API_URL}/api/${path}/${item.id}`, { method: "DELETE" });
       setVersion((v) => v + 1);
     } catch (err) {
       setError(err.message);

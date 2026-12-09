@@ -35,15 +35,26 @@ test('registration rejects malformed fields before touching the database', async
   assert.ok(result.fields.length >= 3);
 });
 
-test('event creation rejects a missing title and date', async (t) => {
+test('protected event creation requires authentication', async (t) => {
   const baseUrl = await startServer(t);
   const response = await fetch(`${baseUrl}/api/events`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ requester_id: 1 }),
+    body: JSON.stringify({ title: 'No credentials' }),
+  });
+
+  assert.equal(response.status, 401);
+  assert.match((await response.json()).error, /authentication/i);
+});
+
+test('login rejects malformed fields before touching the database', async (t) => {
+  const baseUrl = await startServer(t);
+  const response = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'not-an-email' }),
   });
 
   assert.equal(response.status, 400);
-  const result = await response.json();
-  assert.match(result.error, /title/i);
+  assert.match((await response.json()).error, /email/i);
 });

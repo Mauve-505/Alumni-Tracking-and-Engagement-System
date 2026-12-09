@@ -9,6 +9,7 @@ function App() {
     useEffect(() => {
         try {
             sessionStorage.removeItem('wmsu_register');
+            sessionStorage.removeItem('wmsu_token');
         } catch {
             // ignore
         }

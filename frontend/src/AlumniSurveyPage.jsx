@@ -189,11 +189,16 @@ export default function AlumniSurveyPage() {
       return;
     }
 
+    if (!getSessionUser()) {
+      setErrors({ submit: "Please log in to submit the alumni census." });
+      window.scrollTo({ top: 300, behavior: "smooth" });
+      return;
+    }
+
     // BACKEND CONNECTION POINT:
     // Groupmates: Connect to POST /api/alumni/survey-census
     // with the validated payload below:
     const payload = {
-      requester_id: getSessionUser()?.id,
       full_name: `${formData.firstName} ${formData.middleName ? formData.middleName + " " : ""}${formData.lastName}`.trim(),
       first_name: formData.firstName,
       middle_name: formData.middleName,
@@ -326,7 +331,7 @@ export default function AlumniSurveyPage() {
             </div>
 
             <p style={{ fontSize: "13px", color: "#64748b" }}>
-              <em>Note: As this is running in frontend-only mode, data is preserved in this browser session.</em>
+              <em>Your response has been recorded in the alumni database.</em>
             </p>
 
             <div style={{ display: "flex", gap: "12px", justifyContent: "center", marginTop: "24px" }}>

@@ -1,14 +1,10 @@
 const pool = require('../config/db');
-const { checkAdmin } = require('../utils/access');
 const { logAction } = require('../utils/audit');
 const EMPLOYMENT_STATUSES = ['employed', 'self_employed', 'unemployed', 'further_study'];
 const STATUSES = ['pending', 'verified', 'rejected'];
 
 exports.getPending = async (req, res) => {
   try {
-    const access = await checkAdmin(req.query.requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
-
     const result = await pool.query(
       `SELECT p.id, p.user_id, u.email, p.first_name, p.last_name,
               p.graduation_year, p.program, p.college, p.employment_status,
@@ -33,7 +29,7 @@ exports.getPending = async (req, res) => {
 // status: verified | pending | rejected   (a reason is required when rejecting)
 exports.setStatus = async (req, res) => {
   const { id } = req.params;
-  const { requester_id, status, reason } = req.body;
+  const { status, reason } = req.body;
 
   if (!['verified', 'pending', 'rejected'].includes(status)) {
     return res.status(400).json({ error: "status must be 'verified', 'pending' or 'rejected'" });
@@ -47,9 +43,6 @@ exports.setStatus = async (req, res) => {
   }
 
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
-
     const result = await pool.query(
       `UPDATE alumni_profiles SET
          status = $1,
@@ -59,13 +52,13 @@ exports.setStatus = async (req, res) => {
          updated_at = NOW()
        WHERE id = $4
        RETURNING id, first_name, last_name, status, rejection_reason, reviewed_by, reviewed_at`,
-      [status, status === 'rejected' ? cleanReason : null, Number(requester_id), id]
+      [status, status === 'rejected' ? cleanReason : null, req.user.id, id]
     );
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Alumni profile not found' });
     }
 
-    await logAction(Number(requester_id), `profile_${status}`, 'alumni_profile', Number(id),
+    await logAction(req.user.id, `profile_${status}`, 'alumni_profile', Number(id),
       status === 'rejected' ? { reason: cleanReason } : null);
 
     res.json({ data: result.rows[0] });
@@ -78,7 +71,7 @@ exports.setStatus = async (req, res) => {
 // POST /api/admin/verify-bulk   body: { requester_id, ids: [1,2,3] }
 // Verifies every listed profile that is currently pending.
 exports.bulkVerify = async (req, res) => {
-  const { requester_id, ids } = req.body;
+  const { ids } = req.body;
 
   if (
     !Array.isArray(ids) || ids.length === 0 || ids.length > 200 ||
@@ -88,21 +81,18 @@ exports.bulkVerify = async (req, res) => {
   }
 
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
-
     const result = await pool.query(
       `UPDATE alumni_profiles SET
          status = 'verified', rejection_reason = NULL,
          reviewed_by = $1, reviewed_at = NOW(), updated_at = NOW()
        WHERE id = ANY($2::int[]) AND status = 'pending'
        RETURNING id`,
-      [Number(requester_id), ids]
+      [req.user.id, ids]
     );
     const verifiedIds = result.rows.map((r) => r.id);
 
     if (verifiedIds.length > 0) {
-      await logAction(Number(requester_id), 'bulk_verify', 'alumni_profile', null, { ids: verifiedIds });
+      await logAction(req.user.id, 'bulk_verify', 'alumni_profile', null, { ids: verifiedIds });
     }
 
     res.json({ data: { verified: verifiedIds.length, ids: verifiedIds, skipped: ids.length - verifiedIds.length } });
@@ -116,9 +106,6 @@ exports.bulkVerify = async (req, res) => {
 exports.getAuditLog = async (req, res) => {
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
   try {
-    const access = await checkAdmin(req.query.requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
-
     const result = await pool.query(
       `SELECT l.id, l.actor_id, u.email AS actor_email, l.action, l.target_type,
               l.target_id, l.details, l.created_at
@@ -137,9 +124,6 @@ exports.getAuditLog = async (req, res) => {
 
 exports.getDashboard = async (req, res) => {
   try {
-    const access = await checkAdmin(req.query.requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
-
     const counts = await pool.query(
       `SELECT COUNT(*)::int AS total,
               COUNT(*) FILTER (WHERE status = 'verified')::int AS verified,
@@ -221,7 +205,7 @@ exports.getDashboard = async (req, res) => {
 };
 
 exports.getRecords = async (req, res) => {
-  const { requester_id, search, college, status, employment_status } = req.query;
+  const { search, college, status, employment_status } = req.query;
   if (status && !STATUSES.includes(status)) {
     return res.status(400).json({ error: `status must be one of: ${STATUSES.join(', ')}` });
   }
@@ -229,8 +213,6 @@ exports.getRecords = async (req, res) => {
     return res.status(400).json({ error: `employment_status must be one of: ${EMPLOYMENT_STATUSES.join(', ')}` });
   }
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const values = [];
     const conditions = ["u.role = 'alumni'"];
     if (search) {
@@ -275,11 +257,8 @@ exports.getRecords = async (req, res) => {
 
 exports.deleteRecord = async (req, res) => {
   const { id } = req.params;
-  const { requester_id } = req.body;
   if (!/^\d+$/.test(String(id))) return res.status(400).json({ error: 'Invalid profile id' });
   try {
-    const access = await checkAdmin(requester_id);
-    if (!access.ok) return res.status(access.status).json({ error: access.error });
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -295,6 +274,9 @@ exports.deleteRecord = async (req, res) => {
       }
       await client.query('DELETE FROM users WHERE id = $1', [profile.rows[0].user_id]);
       await client.query('COMMIT');
+      await logAction(req.user.id, 'profile_deleted', 'alumni_profile', Number(id), {
+        user_id: profile.rows[0].user_id,
+      });
       res.json({ data: { deleted: true, profile_id: Number(id) } });
     } catch (err) {
       await client.query('ROLLBACK');

@@ -33,7 +33,7 @@ exports.list = async (req, res) => {
 
 exports.add = async (req, res) => {
   const { profileId } = req.params;
-  const { requester_id, institution_id, institution, level, degree, year } = req.body;
+  const { institution_id, institution, level, degree, year } = req.body;
 
   if (level !== undefined && level !== null && !LEVELS.includes(level)) {
     return res.status(400).json({ error: `level must be one of: ${LEVELS.join(', ')}` });
@@ -43,7 +43,7 @@ exports.add = async (req, res) => {
   }
 
   try {
-    const access = await checkProfileAccess(profileId, requester_id);
+    const access = await checkProfileAccess(profileId, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const inst = await resolveInstitution(institution_id, institution);
@@ -66,7 +66,7 @@ exports.add = async (req, res) => {
 
 exports.update = async (req, res) => {
   const { id } = req.params;
-  const { requester_id, institution_id, institution, level, degree, year } = req.body;
+  const { institution_id, institution, level, degree, year } = req.body;
 
   if (year !== undefined && year !== null && !Number.isInteger(year)) {
     return res.status(400).json({ error: 'year must be a number' });
@@ -80,7 +80,7 @@ exports.update = async (req, res) => {
     if (record.rows.length === 0) {
       return res.status(404).json({ error: 'Education record not found' });
     }
-    const access = await checkProfileAccess(record.rows[0].profile_id, requester_id);
+    const access = await checkProfileAccess(record.rows[0].profile_id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     const inst = await resolveInstitution(institution_id, institution);
@@ -105,14 +105,13 @@ exports.update = async (req, res) => {
 
 exports.remove = async (req, res) => {
   const { id } = req.params;
-  const requester_id = req.query.requester_id;
 
   try {
     const record = await pool.query('SELECT profile_id FROM education WHERE id = $1', [id]);
     if (record.rows.length === 0) {
       return res.status(404).json({ error: 'Education record not found' });
     }
-    const access = await checkProfileAccess(record.rows[0].profile_id, requester_id);
+    const access = await checkProfileAccess(record.rows[0].profile_id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
     await pool.query('DELETE FROM education WHERE id = $1', [id]);

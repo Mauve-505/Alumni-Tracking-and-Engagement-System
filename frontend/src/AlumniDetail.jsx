@@ -4,15 +4,9 @@ import "./ProfilePage.css";
 import { CareerHistory, EducationHistory } from "./HistorySections.jsx";
 import AchievementsSection from "./AchievementsSection.jsx";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { apiFetch } from "./api";
 
-function getSessionUser() {
-  try {
-    return JSON.parse(localStorage.getItem("wmsu_user"));
-  } catch {
-    return null;
-  }
-}
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 // Read-only view of any alumni's profile (opened from the directory)
 export default function AlumniDetail() {
@@ -21,11 +15,10 @@ export default function AlumniDetail() {
   const [error, setError] = useState(null);
   const [loadedId, setLoadedId] = useState(null);
   const loading = loadedId !== id;
-  const user = getSessionUser();
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_URL}/api/alumni/${id}`)
+    apiFetch(`${API_URL}/api/alumni/${id}`)
       .then(async (res) => {
         const result = await res.json();
         if (!res.ok) throw new Error(result.error || "Failed to load profile.");
@@ -47,7 +40,7 @@ export default function AlumniDetail() {
     };
   }, [id]);
 
-  const canEdit = !!user && !!alum && (user.id === alum.user_id || user.role === "admin");
+  const canEdit = !!alum?.can_edit;
   const initials = alum ? `${alum.first_name?.[0] || ""}${alum.last_name?.[0] || ""}`.toUpperCase() : "";
 
   return (
@@ -88,7 +81,7 @@ export default function AlumniDetail() {
                   </p>
                 </div>
               </div>
-              {user && user.id === alum.user_id && (
+              {alum.can_edit && (
                 <div className="profile_header_actions">
                   <Link to="/profile" className="profile_btn btn_edit">
                     Edit Profile
@@ -118,8 +111,8 @@ export default function AlumniDetail() {
             </div>
 
             <div style={{ marginTop: 24 }}>
-              <CareerHistory profileId={alum.id} userId={user?.id} canEdit={canEdit} />
-              <EducationHistory profileId={alum.id} userId={user?.id} canEdit={canEdit} />
+              <CareerHistory profileId={alum.id} canEdit={canEdit} />
+              <EducationHistory profileId={alum.id} canEdit={canEdit} />
               <AchievementsSection profileId={alum.id} />
             </div>
           </>
