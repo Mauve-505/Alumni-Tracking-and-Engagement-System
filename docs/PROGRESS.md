@@ -122,3 +122,4 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55434, removed after tes
 | `6deb55e` | M0-A: migration tracking, env validation, test harness |
 | `d97d47d` | M0-B: lint fixes, dependency triage, database verification, documentation |
 | `9d5adcb` | M1: validation, rate limiting, strict CORS, error mapping |
+| `2f97acc` | M2: signed sessions, server-side authorization, privacy fixes, admin bootstrap |
