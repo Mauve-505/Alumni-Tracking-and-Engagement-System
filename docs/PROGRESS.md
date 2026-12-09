@@ -154,3 +154,4 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55435, removed after tes
 | `d97d47d` | M0-B: lint fixes, dependency triage, database verification, documentation |
 | `9d5adcb` | M1: validation, rate limiting, strict CORS, error mapping |
 | `2f97acc` | M2: signed sessions, server-side authorization, privacy fixes, admin bootstrap |
+| `6eb1783` | M3: PostgreSQL content model, admin content UIs, integrity constraints |
