@@ -17,9 +17,17 @@ const path = require('path');
 
 
 
+const { UPLOAD_ROOT } = require('./utils/files');
+
 const app = express();
 
-// Correlate client responses with server logs without exposing internals.
+const trustProxy = optionalEnv('TRUST_PROXY');
+if (trustProxy) {
+  app.set(
+    'trust proxy',
+    trustProxy === 'true' ? 1 : /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy
+  );
+}
 app.use((req, res, next) => {
   req.id = req.headers['x-request-id'] || crypto.randomUUID();
   res.setHeader('X-Request-Id', req.id);
@@ -50,7 +58,7 @@ app.use(express.json());
 app.use('/api', apiLimiter);
 
 // Public images (profile photos, post/event images). Certificates are NOT in these folders.
-const uploadsDir = path.join(__dirname, '..', 'uploads');
+const uploadsDir = UPLOAD_ROOT;
 const publicImage = (req, res, next) => {
   res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); // lets the frontend (other port) show them
   next();

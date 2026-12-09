@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import "./DirectoryPage.css";
 import { COLLEGES, EMPLOYMENT_STATUSES, employmentLabel } from "./colleges.js";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
 const EMPTY_FILTERS = { name: "", year: "", program: "", college: "", employment_status: "" };
 

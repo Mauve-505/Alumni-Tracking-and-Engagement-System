@@ -4,7 +4,7 @@ import "./Admin.css";
 import { COLLEGES, EMPLOYMENT_STATUSES } from "../colleges.js";
 import { apiFetch } from "../api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
 function csvCell(value) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;

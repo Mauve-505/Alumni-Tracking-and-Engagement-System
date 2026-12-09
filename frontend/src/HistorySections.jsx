@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import "./HistorySections.css";
 import { apiFetch, getSessionUser } from "./api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
 async function request(url, options) {
   const res = await apiFetch(url, options);

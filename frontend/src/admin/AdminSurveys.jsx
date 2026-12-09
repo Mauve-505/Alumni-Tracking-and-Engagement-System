@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import "./Admin.css";
 import { apiFetch } from "../api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 const EMPTY_QUESTION = { question_text: "", question_type: "single_choice", options: "", is_required: true };
 
 async function request(path, options) {

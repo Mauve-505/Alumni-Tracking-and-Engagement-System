@@ -189,6 +189,17 @@ CREATE TABLE census_submissions (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+-- Metadata for uploaded files (quota accounting and cleanup).
+CREATE TABLE uploaded_files (
+  id SERIAL PRIMARY KEY,
+  owner_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind VARCHAR(20) NOT NULL,
+  path TEXT UNIQUE NOT NULL,
+  mime VARCHAR(50) NOT NULL,
+  size_bytes INTEGER NOT NULL CHECK (size_bytes > 0),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
 -- Who did what (verifications, edits, deletions)
 CREATE TABLE audit_log (
   id SERIAL PRIMARY KEY,
@@ -220,6 +231,7 @@ CREATE INDEX idx_survey_answers_question ON survey_answers(question_id);
 CREATE INDEX idx_audit_actor ON audit_log(actor_id);
 CREATE INDEX idx_census_status ON census_submissions(status, created_at);
 CREATE INDEX idx_census_profile ON census_submissions(profile_id);
+CREATE INDEX idx_uploaded_files_owner ON uploaded_files(owner_user_id);
 
 -- Keep updated_at accurate for every writer, not just the API.
 CREATE OR REPLACE FUNCTION set_updated_at() RETURNS TRIGGER AS $$

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import './phase2register.css';
 import { apiFetch } from './api.js';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 const MAX_BYTES = 5 * 1024 * 1024;
 
 function getRegistered() {

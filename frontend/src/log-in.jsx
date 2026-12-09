@@ -5,7 +5,7 @@ import building from './assets/wmsu-building.png';
 import { saveSession } from './api';
 
 const API_URL =
-  import.meta.env.VITE_API_URL || 'http://localhost:5000';
+  import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 
 // BACKEND CONNECTION POINT:
 // Groupmates: Connect the existing login form to backend

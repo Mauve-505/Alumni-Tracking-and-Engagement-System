@@ -2,9 +2,46 @@ const fs = require('fs');
 const pool = require('../config/db');
 const { checkProfileAccess } = require('../utils/access');
 const { saveFile, resolveUpload, deleteUpload } = require('../utils/files');
+const { checkUploadQuota, recordUpload, removeUploadRecord } = require('../utils/uploadStore');
 
 const IMAGE_TYPES = ['jpg', 'png', 'webp'];
 const DOCUMENT_TYPES = ['jpg', 'png', 'webp', 'pdf'];
+
+// Applies the per-user quota, writes the file, and records its metadata.
+// Returns null after an error response has already been sent.
+async function storeUpload(req, res, kind, allowed) {
+  const buffer = req.body;
+  const size = Buffer.isBuffer(buffer) ? buffer.length : 0;
+
+  const quota = await checkUploadQuota(req.user.id, size);
+  if (!quota.ok) {
+    res.status(413).json({
+      error: `Upload quota exceeded (${quota.used} of ${quota.quota} bytes used)`,
+    });
+    return null;
+  }
+
+  const saved = saveFile(kind, buffer, allowed);
+  if (!saved.ok) {
+    res.status(400).json({ error: saved.error });
+    return null;
+  }
+
+  try {
+    await recordUpload({
+      userId: req.user.id,
+      kind,
+      relPath: saved.relPath,
+      mime: saved.mime,
+      size,
+    });
+  } catch (err) {
+    deleteUpload(saved.relPath);
+    throw err;
+  }
+
+  return saved;
+}
 
 // POST /api/alumni/:id/photo     (body = the image file)
 exports.profilePhoto = async (req, res) => {
@@ -13,8 +50,8 @@ exports.profilePhoto = async (req, res) => {
     const access = await checkProfileAccess(id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
-    const saved = saveFile('photos', req.body, IMAGE_TYPES);
-    if (!saved.ok) return res.status(400).json({ error: saved.error });
+    const saved = await storeUpload(req, res, 'photos', IMAGE_TYPES);
+    if (!saved) return;
 
     const old = await pool.query('SELECT photo_url FROM alumni_profiles WHERE id = $1', [id]);
     const photoUrl = `/uploads/${saved.relPath}`;
@@ -24,7 +61,11 @@ exports.profilePhoto = async (req, res) => {
     );
 
     const oldUrl = old.rows[0]?.photo_url;
-    if (oldUrl && oldUrl.startsWith('/uploads/photos/')) deleteUpload(oldUrl.replace('/uploads/', ''));
+    if (oldUrl && oldUrl.startsWith('/uploads/photos/')) {
+      const oldRel = oldUrl.replace('/uploads/', '');
+      deleteUpload(oldRel);
+      await removeUploadRecord(oldRel);
+    }
 
     res.json({ data: { photo_url: photoUrl } });
   } catch (err) {
@@ -41,8 +82,8 @@ exports.certificate = async (req, res) => {
     const access = await checkProfileAccess(id, req.user);
     if (!access.ok) return res.status(access.status).json({ error: access.error });
 
-    const saved = saveFile('certificates', req.body, DOCUMENT_TYPES);
-    if (!saved.ok) return res.status(400).json({ error: saved.error });
+    const saved = await storeUpload(req, res, 'certificates', DOCUMENT_TYPES);
+    if (!saved) return;
 
     const old = await pool.query('SELECT certificate_url FROM alumni_profiles WHERE id = $1', [id]);
 
@@ -57,7 +98,11 @@ exports.certificate = async (req, res) => {
       [saved.relPath, id]
     );
 
-    if (old.rows[0]?.certificate_url) deleteUpload(old.rows[0].certificate_url);
+    if (old.rows[0]?.certificate_url) {
+      const oldRel = old.rows[0].certificate_url;
+      deleteUpload(oldRel);
+      await removeUploadRecord(oldRel);
+    }
 
     res.status(201).json({ data: { has_certificate: true } });
   } catch (err) {
@@ -96,8 +141,8 @@ exports.viewCertificate = async (req, res) => {
 // POST /api/uploads/image     (admin only; for post and event images)
 exports.adminImage = async (req, res) => {
   try {
-    const saved = saveFile('images', req.body, IMAGE_TYPES);
-    if (!saved.ok) return res.status(400).json({ error: saved.error });
+    const saved = await storeUpload(req, res, 'images', IMAGE_TYPES);
+    if (!saved) return;
 
     res.status(201).json({ data: { url: `/uploads/${saved.relPath}` } });
   } catch (err) {

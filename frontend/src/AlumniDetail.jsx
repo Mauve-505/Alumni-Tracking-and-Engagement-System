@@ -6,7 +6,7 @@ import AchievementsSection from "./AchievementsSection.jsx";
 
 import { apiFetch } from "./api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
 // Read-only view of any alumni's profile (opened from the directory)
 export default function AlumniDetail() {

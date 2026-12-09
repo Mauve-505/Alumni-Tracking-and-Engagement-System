@@ -129,6 +129,10 @@ Backend variables are documented in `backend/.env.example`; frontend variables i
 
 - `CORS_ORIGIN` is a comma-separated list of exact allowed frontend origins. In production, browser requests from any other origin are rejected with `403`.
 - Optional rate limits: `RATE_LIMIT_API_MAX` (default 300 per 15 min), `RATE_LIMIT_AUTH_MAX` (default 20 per 15 min), `RATE_LIMIT_UPLOAD_MAX` (default 30 per hour). `RATE_LIMIT_DISABLED=true` is intended only for controlled test runs.
+- `UPLOAD_DIR` points uploads at persistent storage; `UPLOAD_QUOTA_BYTES` sets the per-user quota (default 50 MB).
+- `TRUST_PROXY` is the number of reverse proxies in front of the API (normally `1` when deployed behind nginx).
+
+Deployment topology, HTTPS, backups, monitoring and rollback are documented in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ## Deployment note
 

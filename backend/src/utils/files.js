@@ -1,9 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { optionalEnv } = require('../config/env');
 
-// All uploads live in backend/uploads/<kind>/
-const UPLOAD_ROOT = path.join(__dirname, '..', '..', 'uploads');
+// All uploads live under UPLOAD_DIR/<kind>/. Set UPLOAD_DIR to a persistent
+// volume in deployment; the default keeps local development unchanged.
+const UPLOAD_ROOT = path.resolve(
+  optionalEnv('UPLOAD_DIR', path.join(__dirname, '..', '..', 'uploads'))
+);
 
 const TYPES = {
   jpg: { ext: 'jpg', mime: 'image/jpeg' },

@@ -22,7 +22,7 @@ const DEFAULT_PROFILE = {
   avatarTheme: "crimson",
 };
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
 // Fields the database does not store stay in the browser
 const EXTRAS_KEY = "wmsu_profile_extras";

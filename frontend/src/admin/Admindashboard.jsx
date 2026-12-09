@@ -5,7 +5,7 @@ import "./Admin.css";
 import { COLLEGES, employmentLabel } from "../colleges.js";
 import { apiFetch } from "../api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
 const EMPTY_TEXT = {
   pending: "No profiles are waiting for verification.",

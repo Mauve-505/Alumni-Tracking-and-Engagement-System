@@ -13,7 +13,7 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 | M2 | Identity and access control: real authentication, remove `requester_id` trust, public PII removal, certificate/privacy fixes | **DONE** |
 | M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | **DONE** |
 | M4 | Privacy, census, surveys and profile completeness | **DONE** |
-| M5 | Operational readiness: persistent uploads, deployment configuration, monitoring, backups | PENDING |
+| M5 | Operational readiness: persistent uploads, deployment configuration, monitoring, backups | **DONE** |
 | M6 | Cleanup and documentation | PENDING |
 
 ## M0 verification evidence
@@ -178,6 +178,41 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55435, removed after tes
 | Survey test | created, answered, results count 1, invalid choice `400` |
 
 Environment: disposable PostgreSQL 18.6 cluster on port 55436, removed after testing. The installed service on port 5432 was never touched.
+
+## M5 verification evidence
+
+### Uploads (SEC-11, DEP-05)
+- `UPLOAD_DIR` configures the storage root; the default preserves local development.
+- `uploaded_files` records owner, kind, path, MIME type and size.
+- Per-user quota is enforced before writing (`413` when exceeded), ownership is checked (`403` for another profile), and admin image uploads are recorded.
+- Automated upload test: photo `200`, certificate `201`, metadata rows correct, cross-user `403`, over-quota `413`, admin image `201`.
+
+### Deployment configuration (DEP-04, DEP-06, DEP-08, DEP-09, DEP-10)
+- `TRUST_PROXY` support for correct client IPs and rate limiting behind a reverse proxy.
+- Added `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `.github/workflows/ci.yml` and `docs/DEPLOYMENT.md`.
+- Nginx serves the SPA and proxies `/api` and `/uploads`; the frontend build supports an empty `VITE_API_URL` for same-origin deployment.
+- Deployment documentation covers HTTPS, persistent uploads, database backups/restore drills, monitoring, rollback and a pre-deployment checklist.
+
+### Migration 006
+- Fresh setup created `uploaded_files`.
+- Restored M4-state database with `000`-`005` recorded: only `006` applied; existing post/profile preserved.
+- Second run was a no-op.
+
+### Test results (actual)
+| Check | Result |
+|---|---|
+| `npm test` without database/secret | 6 passed, 4 skipped |
+| `npm test` with disposable `_test` database and `JWT_SECRET` | **10 passed, 0 failed** |
+| `npm run lint` (frontend) | PASS |
+| `npm run build` (frontend) | PASS |
+| `npm audit` frontend | 0 vulnerabilities |
+
+Environment: disposable PostgreSQL 18.6 cluster on port 55437, removed after testing. The installed service on port 5432 was never touched.
+
+### Not executed
+- Docker image builds and `docker compose up`: Docker is not available in this environment.
+- GitHub Actions workflow: cannot be executed locally.
+- TLS termination and a real-domain deployment.
 
 ## Git checkpoints
 
