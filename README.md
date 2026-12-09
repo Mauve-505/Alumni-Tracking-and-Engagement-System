@@ -80,6 +80,10 @@ npm run build
 npm run preview
 ```
 
+## Data and content
+
+All application data - alumni profiles, employment and education history, news, events, RSVPs, attendance, surveys and census - is stored in PostgreSQL. The legacy `frontend/src/contentStore.js` localStorage store is no longer imported by the application.
+
 ## Tests
 
 ```bash

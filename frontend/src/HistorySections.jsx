@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import "./HistorySections.css";
-import { apiFetch } from "./api";
+import { apiFetch, getSessionUser } from "./api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -71,6 +71,7 @@ function RecordSection({ title, path, fields, profileId, canEdit, emptyText, ren
   const [version, setVersion] = useState(0);
   const [institutions, setInstitutions] = useState([]);
   const hasInstitutionField = fields.some((f) => f.type === "institution");
+  const isAdmin = getSessionUser()?.role === "admin";
 
   const requestKey = `${profileId}:${path}:${version}`;
   const loading = loadedKey !== requestKey;
@@ -149,7 +150,24 @@ function RecordSection({ title, path, fields, profileId, canEdit, emptyText, ren
     setSaving(true);
     setError(null);
     try {
-      const body = JSON.stringify(payloadFromForm(fields, form));
+      let payload = payloadFromForm(fields, form);
+
+      // Admins can persist a typed institution into the reference table.
+      if (isAdmin && form.save_institution && form.institution_id === "other" && payload.institution) {
+        try {
+          const created = await request(`${API_URL}/api/institutions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: payload.institution }),
+          });
+          payload = { ...payload, institution_id: created.id, institution: created.name };
+        } catch (err) {
+          setError(err.message);
+          return;
+        }
+      }
+
+      const body = JSON.stringify(payload);
       const headers = { "Content-Type": "application/json" };
       if (editingId === "new") {
         await request(`${API_URL}/api/alumni/${profileId}/${path}`, { method: "POST", headers, body });
@@ -220,6 +238,17 @@ function RecordSection({ title, path, fields, profileId, canEdit, emptyText, ren
                     placeholder={f.placeholder || ""}
                     style={{ marginTop: 8 }}
                   />
+                )}
+                {isAdmin && form.institution_id === "other" && (
+                  <label className="hist_check">
+                    <input
+                      type="checkbox"
+                      name="save_institution"
+                      checked={!!form.save_institution}
+                      onChange={handleChange}
+                    />
+                    Save this institution to the list
+                  </label>
                 )}
               </div>
             ) : f.type === "select" ? (

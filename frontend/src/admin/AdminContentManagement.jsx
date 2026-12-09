@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import "./Admin.css";
 import "../ContentManagement.css";
@@ -6,15 +6,17 @@ import schoolPic from "../assets/wmsu_school_picture.jpg";
 import buildingPic from "../assets/wmsu-building.png";
 import heroPic from "../assets/hero.png";
 import {
-  getStoredPosts,
-  saveStoredPost,
-  deleteStoredPost,
-  toggleStoredPostStatus,
-  getStoredEvents,
-  saveStoredEvent,
-  deleteStoredEvent,
-  toggleStoredEventStatus,
-} from "../contentStore.js";
+  fetchPosts,
+  createPost,
+  updatePost,
+  deletePost,
+  fetchEvents,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+  uploadImage,
+  imageSrc,
+} from "../contentApi.js";
 
 const presetImages = [
   { label: "WMSU Campus", url: schoolPic },
@@ -43,8 +45,11 @@ const presetImages = [
 export default function AdminContentManagement() {
   const [activeTab, setActiveTab] = useState("all"); // 'all' | 'news' | 'events' | 'drafts' | 'published'
   const [search, setSearch] = useState("");
-  const [posts, setPosts] = useState(getStoredPosts);
-  const [events, setEvents] = useState(getStoredEvents);
+  const [posts, setPosts] = useState([]);
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
   // Modals state
@@ -82,6 +87,41 @@ export default function AdminContentManagement() {
   const postFileInputRef = useRef(null);
   const eventFileInputRef = useRef(null);
 
+  const refreshContent = async () => {
+    try {
+      const [nextPosts, nextEvents] = await Promise.all([
+        fetchPosts({ includeDrafts: true }),
+        fetchEvents({ includeDrafts: true }),
+      ]);
+      setPosts(nextPosts);
+      setEvents(nextEvents);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err.message || "Could not load content.");
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchPosts({ includeDrafts: true }), fetchEvents({ includeDrafts: true })])
+      .then(([nextPosts, nextEvents]) => {
+        if (!cancelled) {
+          setPosts(nextPosts);
+          setEvents(nextEvents);
+          setLoadError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message || "Could not load content.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const triggerToast = (msg, type = "success") => {
     setToastMessage({ text: msg, type });
     setTimeout(() => setToastMessage(null), 3500);
@@ -94,7 +134,7 @@ export default function AdminContentManagement() {
       contentType: "news",
       typeLabel: "News Post",
       dateLabel: p.published_at ? new Date(p.published_at).toLocaleDateString() : "Recent",
-      metaDetail: p.author || "WMSU Alumni Affairs",
+      metaDetail: p.author_email || "WMSU Alumni Affairs",
     })),
     ...events.map((e) => ({
       ...e,
@@ -197,22 +237,26 @@ export default function AdminContentManagement() {
   };
 
   // Image Upload Handler
-  const handleImageUpload = (e, targetForm) => {
+  const handleImageUpload = async (e, targetForm) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
+    setImageUploading(true);
+    try {
+      const url = await uploadImage(file);
       if (targetForm === "post") {
-        setPostForm((prev) => ({ ...prev, image: reader.result }));
+        setPostForm((prev) => ({ ...prev, image: url }));
       } else {
-        setEventForm((prev) => ({ ...prev, image: reader.result }));
+        setEventForm((prev) => ({ ...prev, image: url }));
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      triggerToast(err.message || "Image upload failed.", "info");
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   // Save Post
-  const handleSavePost = (e) => {
+  const handleSavePost = async (e) => {
     e.preventDefault();
     if (!postForm.title.trim()) {
       setFormErrors({ title: "Title is required." });
@@ -223,18 +267,31 @@ export default function AdminContentManagement() {
       return;
     }
 
-    const updated = saveStoredPost({
-      ...postForm,
-      author: "Admin Desk",
-      source: "WMSU Alumni Affairs",
-    });
-    setPosts(updated);
-    setPostModalOpen(false);
-    triggerToast(editingItem ? "Post updated." : "Post published.");
+    try {
+      const payload = {
+        title: postForm.title.trim(),
+        content: postForm.content.trim(),
+        category: postForm.category,
+        image_url: postForm.image || null,
+        status: postForm.status,
+        featured: Boolean(postForm.featured),
+        type: "news",
+      };
+      if (editingItem) {
+        await updatePost(editingItem.id, payload);
+      } else {
+        await createPost(payload);
+      }
+      await refreshContent();
+      setPostModalOpen(false);
+      triggerToast(editingItem ? "Post updated." : "Post published.");
+    } catch (err) {
+      triggerToast(err.message || "Could not save the post.", "info");
+    }
   };
 
   // Save Event
-  const handleSaveEvent = (e) => {
+  const handleSaveEvent = async (e) => {
     e.preventDefault();
     if (!eventForm.title.trim()) {
       setFormErrors({ title: "Event title is required." });
@@ -249,37 +306,64 @@ export default function AdminContentManagement() {
       return;
     }
 
-    const updated = saveStoredEvent(eventForm);
-    setEvents(updated);
-    setEventModalOpen(false);
-    triggerToast(editingItem ? "Event updated." : "Event scheduled.");
+    try {
+      const payload = {
+        title: eventForm.title.trim(),
+        description: eventForm.description || null,
+        location: eventForm.location.trim(),
+        event_date: eventForm.event_date,
+        start_time: eventForm.start_time || null,
+        end_time: eventForm.end_time || null,
+        rsvp_deadline: eventForm.rsvp_deadline || null,
+        category: eventForm.category,
+        organizer: eventForm.organizer || "WMSU Alumni Affairs Office",
+        image_url: eventForm.image || null,
+        status: eventForm.status,
+      };
+      if (editingItem) {
+        await updateEvent(editingItem.id, payload);
+      } else {
+        await createEvent(payload);
+      }
+      await refreshContent();
+      setEventModalOpen(false);
+      triggerToast(editingItem ? "Event updated." : "Event scheduled.");
+    } catch (err) {
+      triggerToast(err.message || "Could not save the event.", "info");
+    }
   };
 
   // Toggle Status (Publish <-> Draft)
-  const handleToggleStatus = (item) => {
-    if (item.contentType === "news") {
-      const updated = toggleStoredPostStatus(item.id);
-      setPosts(updated);
-    } else {
-      const updated = toggleStoredEventStatus(item.id);
-      setEvents(updated);
-    }
+  const handleToggleStatus = async (item) => {
     const newStatus = item.status === "published" ? "draft" : "published";
-    triggerToast(`Status changed to ${newStatus}.`);
+    try {
+      if (item.contentType === "news") {
+        await updatePost(item.id, { status: newStatus });
+      } else {
+        await updateEvent(item.id, { status: newStatus });
+      }
+      await refreshContent();
+      triggerToast(`Status changed to ${newStatus}.`);
+    } catch (err) {
+      triggerToast(err.message || "Could not change the status.", "info");
+    }
   };
 
   // Delete Confirm
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingItem) return;
-    if (deletingItem.contentType === "news") {
-      const updated = deleteStoredPost(deletingItem.id);
-      setPosts(updated);
-    } else {
-      const updated = deleteStoredEvent(deletingItem.id);
-      setEvents(updated);
+    try {
+      if (deletingItem.contentType === "news") {
+        await deletePost(deletingItem.id);
+      } else {
+        await deleteEvent(deletingItem.id);
+      }
+      await refreshContent();
+      triggerToast(`“${deletingItem.title}” deleted.`, "info");
+      setDeletingItem(null);
+    } catch (err) {
+      triggerToast(err.message || "Could not delete the item.", "info");
     }
-    triggerToast(`“${deletingItem.title}” deleted.`, "info");
-    setDeletingItem(null);
   };
 
   return (
@@ -428,6 +512,8 @@ export default function AdminContentManagement() {
         </div>
 
         {/* CONTENT ROSTER TABLE */}
+        {loading && <p className="adm_muted">Loading content...</p>}
+        {loadError && <p className="adm_error">{loadError}</p>}
         <section
           style={{
             background: "#ffffff",
@@ -586,7 +672,7 @@ export default function AdminContentManagement() {
             <div className="wmsu-modal-body">
               {previewItem.image && (
                 <div style={{ maxHeight: "240px", overflow: "hidden", borderRadius: "8px", marginBottom: "16px" }}>
-                  <img src={previewItem.image} alt="" style={{ width: "100%", height: "240px", objectFit: "cover" }} />
+                  <img src={imageSrc(previewItem.image)} alt="" style={{ width: "100%", height: "240px", objectFit: "cover" }} />
                 </div>
               )}
               <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "10px" }}>
@@ -717,8 +803,9 @@ export default function AdminContentManagement() {
                       type="button"
                       className="wmsu-btn wmsu-btn-secondary"
                       onClick={() => postFileInputRef.current?.click()}
+                      disabled={imageUploading}
                     >
-                      📁 Upload Image File
+                      {imageUploading ? "Uploading..." : "📁 Upload Image File"}
                     </button>
                     <div className="wmsu-image-options" style={{ justifyContent: "center" }}>
                       {presetImages.map((p) => (
@@ -734,7 +821,7 @@ export default function AdminContentManagement() {
                     </div>
                     {postForm.image && (
                       <div className="wmsu-image-preview-wrap">
-                        <img src={postForm.image} alt="Preview" />
+                        <img src={imageSrc(postForm.image)} alt="Preview" />
                       </div>
                     )}
                   </div>
@@ -947,8 +1034,9 @@ export default function AdminContentManagement() {
                       type="button"
                       className="wmsu-btn wmsu-btn-secondary"
                       onClick={() => eventFileInputRef.current?.click()}
+                      disabled={imageUploading}
                     >
-                      📁 Upload Banner
+                      {imageUploading ? "Uploading..." : "📁 Upload Banner"}
                     </button>
                     <div className="wmsu-image-options" style={{ justifyContent: "center" }}>
                       {presetImages.map((p) => (
@@ -964,7 +1052,7 @@ export default function AdminContentManagement() {
                     </div>
                     {eventForm.image && (
                       <div className="wmsu-image-preview-wrap">
-                        <img src={eventForm.image} alt="Preview" />
+                        <img src={imageSrc(eventForm.image)} alt="Preview" />
                       </div>
                     )}
                   </div>

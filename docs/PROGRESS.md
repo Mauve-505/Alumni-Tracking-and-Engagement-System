@@ -11,7 +11,7 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 | M0 | Baseline: migration tracking, environment validation, test harness, lint/build green, dependency triage | **DONE** |
 | M1 | Perimeter hardening: server-side validation, rate limits, CORS, error mapping | **DONE** |
 | M2 | Identity and access control: real authentication, remove `requester_id` trust, public PII removal, certificate/privacy fixes | **DONE** |
-| M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | PENDING |
+| M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | **DONE** |
 | M4 | Privacy, census, surveys and profile completeness | PENDING |
 | M5 | Operational readiness: persistent uploads, deployment configuration, monitoring, backups | PENDING |
 | M6 | Cleanup and documentation | PENDING |
@@ -113,6 +113,37 @@ The temporary PostgreSQL 18.6 cluster (port 55433) was removed after testing. No
 | Missing `JWT_SECRET` startup | Fail-fast, exit 1 with clear message |
 
 Environment: disposable PostgreSQL 18.6 cluster on port 55434, removed after testing. The installed service on port 5432 was never touched.
+
+## M3 verification evidence
+
+### Content model alignment (FUNC-01, FUNC-07, DB-02, DEP-07)
+- News, Events, RSVPs, attendance, image uploads and Admin Content Management now use the Express API and PostgreSQL. `contentStore.js` is no longer imported anywhere.
+- Added `posts.featured`; `events.status/category/start_time/end_time/rsvp_deadline/organizer/agenda`; `event_rsvps.registered_at`; and `updated_at` columns.
+- Migrations `003_content_model_alignment.sql` and `004_integrity_constraints.sql` were applied to a restored M2-state database. Existing posts, events and users were preserved.
+
+### Database integrity (DB-03, DB-04, DB-05, DB-07)
+- CHECK constraints now cover graduation/year ranges, employment date order, scheduled posts, event time order, target batch and survey choice options. Negative inserts were rejected as expected.
+- Creator foreign keys now use `ON DELETE SET NULL`; a rollback-wrapped test confirmed the post's author becomes NULL when the creator is deleted.
+- Added indexes for RSVP/profile, authors, creators, survey responses/answers and audit actors.
+- Shared `updated_at` triggers applied to profiles, posts and events.
+
+### Admin functionality (FUNC-04)
+- Achievement creation/featuring UI added.
+- Institution creation from the education form added for admins.
+- Event attendance marking and the admin RSVP roster are wired to the API.
+- Post/event image uploads use `POST /api/uploads/image`.
+
+### Test results (actual)
+| Check | Result |
+|---|---|
+| `npm test` without database/secret | 6 passed, 2 skipped |
+| `npm test` with disposable `_test` database and `JWT_SECRET` | 8 passed, 0 failed |
+| `npm run lint` (frontend) | PASS |
+| `npm run build` (frontend) | PASS |
+| Content workflow | post create `201` featured, update `200` draft, public list excludes draft |
+| Event workflow | create `201`, RSVP `200` (correct profile), `my_response=going`, roster `200` with `registered_at`, attendance `200`, update `200` |
+
+Environment: disposable PostgreSQL 18.6 cluster on port 55435, removed after testing. The installed service on port 5432 was never touched.
 
 ## Git checkpoints
 

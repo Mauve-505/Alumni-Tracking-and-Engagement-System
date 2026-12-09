@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Events.css";
 import "./EventAndNews.css";
@@ -10,14 +10,16 @@ import buildingPic from "./assets/wmsu-building.png";
 import heroPic from "./assets/hero.png";
 import { getSessionUser } from "./api";
 import {
-  getStoredEvents,
-  saveStoredEvent,
-  deleteStoredEvent,
-  toggleStoredEventStatus,
-  getUserRsvps,
-  recordEventRsvp,
-  cancelEventRsvp,
-} from "./contentStore.js";
+  fetchEvents,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+  submitRsvp,
+  fetchEventRsvps,
+  markAttendance,
+  uploadImage,
+  imageSrc,
+} from "./contentApi.js";
 
 const categories = [
   "All Events",
@@ -51,9 +53,13 @@ export function EventListPage({ onNavigate, showToast }) {
   // BACKEND CONNECTION POINT:
   // Groupmates: Replace frontend-store retrieval with `GET /api/events`
   // and handle database-backed event fetching.
-  const [events, setEvents] = useState(getStoredEvents);
-  const [userRsvps, setUserRsvps] = useState(getUserRsvps);
-  const [loading] = useState(false);
+  const [events, setEvents] = useState([]);
+  const [userRsvps, setUserRsvps] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [eventRsvps, setEventRsvps] = useState([]);
+  const [rsvpsLoading, setRsvpsLoading] = useState(false);
   const [activeCategory, setActiveCategory] = useState("All Events");
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'published' | 'draft'
   const [search, setSearch] = useState("");
@@ -86,6 +92,52 @@ export function EventListPage({ onNavigate, showToast }) {
   });
 
   const fileInputRef = useRef(null);
+
+  const refreshEvents = async () => {
+    try {
+      const data = await fetchEvents({ includeDrafts: isAdminMode });
+      setEvents(data);
+      setUserRsvps(
+        Object.fromEntries(
+          data
+            .filter((event) => event.my_response && event.my_response !== "declined")
+            .map((event) => [event.id, event.my_response])
+        )
+      );
+      setLoadError(null);
+      return data;
+    } catch (err) {
+      setLoadError(err.message || "Could not load events.");
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchEvents({ includeDrafts: isAdminMode })
+      .then((data) => {
+        if (!cancelled) {
+          setEvents(data);
+          setUserRsvps(
+            Object.fromEntries(
+              data
+                .filter((event) => event.my_response && event.my_response !== "declined")
+                .map((event) => [event.id, event.my_response])
+            )
+          );
+          setLoadError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message || "Could not load events.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdminMode]);
 
   const triggerToast = (msg, type = "success") => {
     setToastMessage({ text: msg, type });
@@ -142,7 +194,7 @@ export function EventListPage({ onNavigate, showToast }) {
 
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect image uploads to POST /api/upload or S3/Cloudinary storage.
-  const handleImageFileChange = (e) => {
+  const handleImageFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -156,12 +208,16 @@ export function EventListPage({ onNavigate, showToast }) {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFormData((prev) => ({ ...prev, image: reader.result }));
+    setImageUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setFormData((prev) => ({ ...prev, image: url }));
       setFormErrors((prev) => ({ ...prev, image: null }));
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setFormErrors((prev) => ({ ...prev, image: err.message || "Upload failed." }));
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   const handleFormChange = (e) => {
@@ -173,7 +229,7 @@ export function EventListPage({ onNavigate, showToast }) {
   };
 
   // Form submission: Create or Edit Event
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
 
     // Validation
@@ -206,48 +262,74 @@ export function EventListPage({ onNavigate, showToast }) {
     // - POST /api/events (creating new event)
     // - PATCH /api/events/:id (updating existing event)
     const eventPayload = {
-      ...formData,
+      title: formData.title.trim(),
+      description: formData.description || null,
+      location: formData.location.trim(),
+      event_date: formData.event_date,
+      start_time: formData.start_time || null,
+      end_time: formData.end_time || null,
+      rsvp_deadline: formData.rsvp_deadline || null,
+      category: formData.category,
       organizer: formData.organizer || "WMSU Alumni Affairs Office",
+      image_url: formData.image || null,
+      status: formData.status,
     };
 
-    const updated = saveStoredEvent(eventPayload);
-    setEvents(updated);
+    try {
+      if (editingEvent) {
+        await updateEvent(editingEvent.id, eventPayload);
+      } else {
+        await createEvent(eventPayload);
+      }
+      const updated = await refreshEvents();
 
-    if (selectedEvent && selectedEvent.id === formData.id) {
-      const match = updated.find((ev) => ev.id === formData.id);
-      if (match) setSelectedEvent(match);
+      if (selectedEvent && selectedEvent.id === formData.id && updated) {
+        const match = updated.find((ev) => ev.id === formData.id);
+        if (match) setSelectedEvent(match);
+      }
+
+      handleCloseModal();
+      triggerToast(
+        editingEvent
+          ? "Event updated successfully."
+          : formData.status === "draft"
+          ? "Event saved as draft."
+          : "Event scheduled and published."
+      );
+    } catch (err) {
+      setFormErrors((prev) => ({ ...prev, submit: err.message || "Could not save the event." }));
+      triggerToast(err.message || "Could not save the event.", "info");
     }
-
-    handleCloseModal();
-    triggerToast(
-      editingEvent
-        ? "Event updated successfully."
-        : formData.status === "draft"
-        ? "Event saved as draft."
-        : "Event scheduled and published."
-    );
   };
 
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect to DELETE /api/events/:id?requester_id=...
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingEvent) return;
-    const updated = deleteStoredEvent(deletingEvent.id);
-    setEvents(updated);
-    if (selectedEvent?.id === deletingEvent.id) {
-      setSelectedEvent(null);
+    try {
+      await deleteEvent(deletingEvent.id);
+      await refreshEvents();
+      if (selectedEvent?.id === deletingEvent.id) {
+        setSelectedEvent(null);
+      }
+      setDeletingEvent(null);
+      triggerToast(`“${deletingEvent.title}” was deleted.`, "info");
+    } catch (err) {
+      triggerToast(err.message || "Could not delete the event.", "info");
     }
-    setDeletingEvent(null);
-    triggerToast(`“${deletingEvent.title}” was deleted.`, "info");
   };
 
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect to PATCH /api/events/:id with { status: "published" | "draft" }
-  const handleToggleStatus = (event) => {
-    const updated = toggleStoredEventStatus(event.id);
-    setEvents(updated);
+  const handleToggleStatus = async (event) => {
     const newStatus = event.status === "published" ? "draft" : "published";
-    triggerToast(`Event status changed to ${newStatus}.`);
+    try {
+      await updateEvent(event.id, { status: newStatus });
+      await refreshEvents();
+      triggerToast(`Event status changed to ${newStatus}.`);
+    } catch (err) {
+      triggerToast(err.message || "Could not update the event.", "info");
+    }
   };
 
   // =========================================================================
@@ -263,48 +345,63 @@ export function EventListPage({ onNavigate, showToast }) {
    * - Prevents repeated clicks by the same user from increasing count.
    * - If user cancels RSVP, count is decremented accordingly.
    */
-  const handleRsvpAction = (event, response = "going") => {
-    const currentStatus = userRsvps[event.id];
-
-    // If clicking the current response, toggle/cancel RSVP
-    if (currentStatus === response) {
-      const { events: updated } = cancelEventRsvp(event.id);
-      setEvents(updated);
-      setUserRsvps((prev) => {
-        const next = { ...prev };
-        delete next[event.id];
-        return next;
-      });
-      if (selectedEvent && selectedEvent.id === event.id) {
-        const match = updated.find((e) => e.id === event.id);
-        if (match) setSelectedEvent(match);
-      }
-      triggerToast("Your RSVP has been cancelled. Attendee count updated.", "info");
+  const handleRsvpAction = async (event, response = "going") => {
+    if (!sessionUser) {
+      triggerToast("Please log in to RSVP.", "info");
       return;
     }
 
-    // Otherwise, record RSVP (Going / Maybe)
-    const userPayload = sessionUser || {
-      name: "Current Alumni User",
-      email: "alumni.session@wmsu.edu.ph",
-      course: "WMSU Degree Program",
-      graduation_year: "Recent Batch",
-    };
+    const currentStatus = userRsvps[event.id];
+    try {
+      // Clicking the current response cancels the RSVP.
+      if (currentStatus === response) {
+        await submitRsvp(event.id, "declined");
+        setUserRsvps((prev) => {
+          const next = { ...prev };
+          delete next[event.id];
+          return next;
+        });
+        triggerToast("Your RSVP has been cancelled.", "info");
+      } else {
+        await submitRsvp(event.id, response);
+        setUserRsvps((prev) => ({ ...prev, [event.id]: response }));
+        triggerToast(
+          response === "going"
+            ? "✓ RSVP Confirmed: Going!"
+            : "RSVP noted as Maybe."
+        );
+      }
 
-    const { events: updated } = recordEventRsvp(event.id, userPayload, response);
-    setEvents(updated);
-    setUserRsvps((prev) => ({ ...prev, [event.id]: response }));
-
-    if (selectedEvent && selectedEvent.id === event.id) {
-      const match = updated.find((e) => e.id === event.id);
-      if (match) setSelectedEvent(match);
+      const updated = await refreshEvents();
+      if (selectedEvent && selectedEvent.id === event.id && updated) {
+        const match = updated.find((e) => e.id === event.id);
+        if (match) setSelectedEvent(match);
+      }
+    } catch (err) {
+      triggerToast(err.message || "Could not update your RSVP.", "info");
     }
+  };
 
-    triggerToast(
-      response === "going"
-        ? "✓ RSVP Confirmed: Going! Attendee count updated."
-        : "RSVP noted as Maybe. Attendee count updated."
-    );
+  const openAttendees = async (event) => {
+    setViewingAttendeesEvent(event);
+    setEventRsvps([]);
+    setRsvpsLoading(true);
+    try {
+      setEventRsvps(await fetchEventRsvps(event.id));
+    } catch (err) {
+      triggerToast(err.message || "Could not load attendees.", "info");
+    } finally {
+      setRsvpsLoading(false);
+    }
+  };
+
+  const toggleAttendance = async (attendee) => {
+    try {
+      await markAttendance(viewingAttendeesEvent.id, attendee.profile_id, !attendee.attended);
+      setEventRsvps(await fetchEventRsvps(viewingAttendeesEvent.id));
+    } catch (err) {
+      triggerToast(err.message || "Could not update attendance.", "info");
+    }
   };
 
   const handleNavigate = (e, path) => {
@@ -502,7 +599,7 @@ export function EventListPage({ onNavigate, showToast }) {
               <article className="event-details-card">
                 {selectedEvent.image && (
                   <div className="event-details-image">
-                    <img src={selectedEvent.image} alt={selectedEvent.title} />
+                    <img src={imageSrc(selectedEvent.image)} alt={selectedEvent.title} />
                     <span className="event-category-badge">{selectedEvent.category}</span>
                   </div>
                 )}
@@ -628,7 +725,7 @@ export function EventListPage({ onNavigate, showToast }) {
                         <button
                           type="button"
                           className="btn-danger"
-                          onClick={() => handleRsvpAction(selectedEvent, "cancel")}
+                          onClick={() => handleRsvpAction(selectedEvent, userRsvps[selectedEvent.id])}
                           title="Cancel your RSVP"
                         >
                           ✕ Cancel RSVP
@@ -639,13 +736,15 @@ export function EventListPage({ onNavigate, showToast }) {
 
                   {/* ATTENDEE LIST BUTTON & ADMIN CONTROLS */}
                   <div style={{ display: "flex", gap: "10px", marginTop: "24px", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center" }}>
-                    <button
-                      type="button"
-                      className="wmsu-btn wmsu-btn-secondary"
-                      onClick={() => setViewingAttendeesEvent(selectedEvent)}
-                    >
-                      👥 View Registered Attendees ({selectedEvent.attendees?.length || selectedEvent.rsvp_count || 0})
-                    </button>
+                    {isAdminMode && (
+                      <button
+                        type="button"
+                        className="wmsu-btn wmsu-btn-secondary"
+                        onClick={() => openAttendees(selectedEvent)}
+                      >
+                        👥 View Registered Attendees ({selectedEvent.rsvp_count || 0})
+                      </button>
+                    )}
 
                     {isAdminMode && (
                       <div style={{ display: "flex", gap: "8px" }}>
@@ -730,6 +829,9 @@ export function EventListPage({ onNavigate, showToast }) {
                 </span>
               </div>
 
+              {loading && <p className="events-count">Loading events...</p>}
+              {loadError && <p className="events-count">{loadError}</p>}
+
               {/* CATEGORY TABS */}
               <div className="events-categories" role="tablist">
                 {categories.map((category) => (
@@ -758,7 +860,7 @@ export function EventListPage({ onNavigate, showToast }) {
                     <article className="event-card" key={event.id}>
                       {event.image && (
                         <div className="event-card-image">
-                          <img src={event.image} alt={event.title} loading="lazy" />
+                          <img src={imageSrc(event.image)} alt={event.title} loading="lazy" />
                           <span className="event-category-badge">{event.category}</span>
                         </div>
                       )}
@@ -797,23 +899,25 @@ export function EventListPage({ onNavigate, showToast }) {
                             </span>
                           </div>
 
-                          {/* ATTENDEE LIST TRIGGER */}
-                          <button
-                            type="button"
-                            style={{
-                              background: "none",
-                              border: "none",
-                              color: "#102d50",
-                              fontSize: "12px",
-                              fontWeight: 600,
-                              cursor: "pointer",
-                              textDecoration: "underline",
-                              padding: "4px",
-                            }}
-                            onClick={() => setViewingAttendeesEvent(event)}
-                          >
-                            Attendee Roster ↗
-                          </button>
+                          {/* ATTENDEE LIST TRIGGER (admin only: roster contains PII) */}
+                          {isAdminMode && (
+                            <button
+                              type="button"
+                              style={{
+                                background: "none",
+                                border: "none",
+                                color: "#102d50",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                textDecoration: "underline",
+                                padding: "4px",
+                              }}
+                              onClick={() => openAttendees(event)}
+                            >
+                              Attendee Roster ↗
+                            </button>
+                          )}
                         </div>
 
                         <div className="event-card-footer">
@@ -1092,8 +1196,9 @@ export function EventListPage({ onNavigate, showToast }) {
                         type="button"
                         className="wmsu-btn wmsu-btn-secondary"
                         onClick={() => fileInputRef.current?.click()}
+                        disabled={imageUploading}
                       >
-                        📁 Upload Banner File
+                        {imageUploading ? "Uploading..." : "📁 Upload Banner File"}
                       </button>
                     </div>
 
@@ -1116,7 +1221,7 @@ export function EventListPage({ onNavigate, showToast }) {
 
                     {formData.image && (
                       <div className="wmsu-image-preview-wrap">
-                        <img src={formData.image} alt="Selected preview" />
+                        <img src={imageSrc(formData.image)} alt="Selected preview" />
                         <button
                           type="button"
                           className="wmsu-image-preview-remove"
@@ -1244,15 +1349,14 @@ export function EventListPage({ onNavigate, showToast }) {
                 </span>
               </div>
 
-              {/* BACKEND CONNECTION POINT:
-                  Groupmates: Connect this view to GET /api/admin/events/:id/attendees
-                  to retrieve confirmed registrations from PostgreSQL. */}
-              {(!viewingAttendeesEvent.attendees || viewingAttendeesEvent.attendees.length === 0) ? (
+              {rsvpsLoading ? (
+                <p className="adm_muted">Loading attendees...</p>
+              ) : eventRsvps.length === 0 ? (
                 <div className="wmsu-empty-state">
                   <span className="wmsu-empty-state-icon">📋</span>
                   <h4>No Attendees Registered Yet</h4>
                   <p>
-                    When alumni click the RSVP button, their names and attendance status will appear in this list immediately.
+                    When alumni RSVP, their names and attendance status will appear here.
                   </p>
                 </div>
               ) : (
@@ -1265,25 +1369,38 @@ export function EventListPage({ onNavigate, showToast }) {
                         <th>Program / Batch</th>
                         <th>Status</th>
                         <th>Date Registered</th>
+                        <th>Attendance</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {viewingAttendeesEvent.attendees.map((attendee) => (
+                      {eventRsvps.map((attendee) => (
                         <tr key={attendee.id}>
                           <td>
-                            <strong>{attendee.name}</strong>
+                            <strong>{attendee.first_name} {attendee.last_name}</strong>
                           </td>
                           <td style={{ color: "#64748b" }}>{attendee.email}</td>
                           <td>
-                            {attendee.course} ({attendee.batch})
+                            {attendee.college || "WMSU Alumni"} ({attendee.graduation_year || "Batch not set"})
                           </td>
                           <td>
-                            <span className={`wmsu-attendee-badge ${attendee.status}`}>
-                              {attendee.status === "going" ? "✓ Going" : "? Maybe"}
+                            <span className={`wmsu-attendee-badge ${attendee.response}`}>
+                              {attendee.response}
                             </span>
                           </td>
                           <td style={{ color: "#64748b", fontSize: "12px" }}>
-                            {attendee.registered_at || "Recent"}
+                            {attendee.registered_at
+                              ? new Date(attendee.registered_at).toLocaleDateString()
+                              : "Recent"}
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="wmsu-btn wmsu-btn-secondary"
+                              style={{ padding: "4px 8px", fontSize: "12px" }}
+                              onClick={() => toggleAttendance(attendee)}
+                            >
+                              {attendee.attended ? "✓ Attended" : "Mark attended"}
+                            </button>
                           </td>
                         </tr>
                       ))}

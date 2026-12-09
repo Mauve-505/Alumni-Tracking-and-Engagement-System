@@ -18,7 +18,7 @@ CREATE TABLE alumni_profiles (
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
   college VARCHAR(150),
-  graduation_year INTEGER,
+  graduation_year INTEGER CHECK (graduation_year IS NULL OR graduation_year BETWEEN 1900 AND 2100),
   program VARCHAR(150),
   phone VARCHAR(30),
   address TEXT,
@@ -44,7 +44,9 @@ CREATE TABLE employment_history (
   industry VARCHAR(100),
   start_date DATE,
   end_date DATE,
-  is_current BOOLEAN DEFAULT FALSE
+  is_current BOOLEAN DEFAULT FALSE,
+  CONSTRAINT employment_history_dates_check
+    CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 );
 
 -- Dropdown source for the "further education" institution field
@@ -63,21 +65,24 @@ CREATE TABLE education (
   level VARCHAR(20)
     CHECK (level IN ('certificate', 'diploma', 'bachelors', 'masters', 'doctorate', 'short_course')),
   degree VARCHAR(150),
-  year INTEGER
+  year INTEGER CHECK (year IS NULL OR year BETWEEN 1900 AND 2100)
 );
 
 CREATE TABLE posts (
   id SERIAL PRIMARY KEY,
-  author_id INTEGER NOT NULL REFERENCES users(id),
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   title VARCHAR(200) NOT NULL,
   content TEXT NOT NULL,
   type VARCHAR(10) NOT NULL DEFAULT 'news' CHECK (type IN ('news', 'update')),
   category VARCHAR(50),
   image_url TEXT,
+  featured BOOLEAN NOT NULL DEFAULT FALSE,
   status VARCHAR(10) NOT NULL DEFAULT 'published'
     CHECK (status IN ('draft', 'scheduled', 'published')),
   scheduled_at TIMESTAMP,              -- visible to alumni once this time has passed
-  published_at TIMESTAMP DEFAULT NOW()
+  published_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT posts_scheduled_check CHECK (status <> 'scheduled' OR scheduled_at IS NOT NULL)
 );
 
 CREATE TABLE events (
@@ -86,11 +91,23 @@ CREATE TABLE events (
   description TEXT,
   location VARCHAR(200),
   event_date TIMESTAMP NOT NULL,
+  start_time TIME,
+  end_time TIME,
+  rsvp_deadline DATE,
+  category VARCHAR(50),
+  organizer VARCHAR(150),
+  agenda JSONB,
   image_url TEXT,
   target_college VARCHAR(150),         -- optional invitation filters (NULL = everyone)
   target_batch INTEGER,
-  created_by INTEGER NOT NULL REFERENCES users(id),
-  created_at TIMESTAMP DEFAULT NOW()
+  status VARCHAR(10) NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published')),
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW(),
+  CONSTRAINT events_time_check
+    CHECK (start_time IS NULL OR end_time IS NULL OR end_time > start_time),
+  CONSTRAINT events_target_batch_check
+    CHECK (target_batch IS NULL OR target_batch BETWEEN 1900 AND 2200)
 );
 
 CREATE TABLE event_rsvps (
@@ -99,6 +116,7 @@ CREATE TABLE event_rsvps (
   profile_id INTEGER NOT NULL REFERENCES alumni_profiles(id) ON DELETE CASCADE,
   response VARCHAR(10) NOT NULL CHECK (response IN ('going', 'maybe', 'declined')),
   attended BOOLEAN NOT NULL DEFAULT FALSE,
+  registered_at TIMESTAMP NOT NULL DEFAULT NOW(),
   UNIQUE (event_id, profile_id)
 );
 
@@ -122,7 +140,7 @@ CREATE TABLE surveys (
   status VARCHAR(10) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'open', 'closed')),
   opens_at TIMESTAMP,
   closes_at TIMESTAMP,
-  created_by INTEGER NOT NULL REFERENCES users(id),
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -134,7 +152,11 @@ CREATE TABLE survey_questions (
     CHECK (question_type IN ('single_choice', 'multiple_choice', 'text', 'rating')),
   options JSONB,                       -- list of choices for choice questions
   is_required BOOLEAN NOT NULL DEFAULT TRUE,
-  position INTEGER NOT NULL DEFAULT 0
+  position INTEGER NOT NULL DEFAULT 0,
+  CONSTRAINT survey_questions_options_check CHECK (
+    question_type NOT IN ('single_choice', 'multiple_choice')
+    OR (options IS NOT NULL AND jsonb_typeof(options) = 'array' AND jsonb_array_length(options) > 0)
+  )
 );
 
 CREATE TABLE survey_responses (
@@ -175,6 +197,31 @@ CREATE INDEX idx_events_date ON events(event_date);
 CREATE INDEX idx_rsvps_event ON event_rsvps(event_id);
 CREATE INDEX idx_achievements_featured ON achievements(is_featured);
 CREATE INDEX idx_audit_created ON audit_log(created_at);
+CREATE INDEX idx_rsvps_profile ON event_rsvps(profile_id);
+CREATE INDEX idx_posts_author ON posts(author_id);
+CREATE INDEX idx_events_creator ON events(created_by);
+CREATE INDEX idx_surveys_creator ON surveys(created_by);
+CREATE INDEX idx_survey_responses_profile ON survey_responses(profile_id);
+CREATE INDEX idx_survey_answers_question ON survey_answers(question_id);
+CREATE INDEX idx_audit_actor ON audit_log(actor_id);
+
+-- Keep updated_at accurate for every writer, not just the API.
+CREATE OR REPLACE FUNCTION set_updated_at() RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_alumni_profiles_updated_at
+  BEFORE UPDATE ON alumni_profiles
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_posts_updated_at
+  BEFORE UPDATE ON posts
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_events_updated_at
+  BEFORE UPDATE ON events
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- Starting list for the university dropdown (admins can add more)
 INSERT INTO institutions (name) VALUES

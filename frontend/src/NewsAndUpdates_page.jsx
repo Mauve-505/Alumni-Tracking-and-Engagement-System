@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./NewsUpdates.css";
 import "./EventAndNews.css";
@@ -10,11 +10,13 @@ import buildingPic from "./assets/wmsu-building.png";
 import heroPic from "./assets/hero.png";
 import { getSessionUser } from "./api";
 import {
-  getStoredPosts,
-  saveStoredPost,
-  deleteStoredPost,
-  toggleStoredPostStatus,
-} from "./contentStore.js";
+  fetchPosts,
+  createPost,
+  updatePost,
+  deletePost,
+  uploadImage,
+  imageSrc,
+} from "./contentApi.js";
 
 const categories = [
   "All News",
@@ -49,8 +51,10 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
   // BACKEND CONNECTION POINT:
   // Groupmates: Replace frontend-store retrieval with `GET /api/posts`
   // and handle server-side pagination, searching, and filtering.
-  const [newsItems, setNewsItems] = useState(getStoredPosts);
-  const [loading] = useState(false);
+  const [newsItems, setNewsItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All News");
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'published' | 'draft'
@@ -77,6 +81,35 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
   });
 
   const fileInputRef = useRef(null);
+
+  const refreshPosts = async () => {
+    try {
+      setNewsItems(await fetchPosts({ includeDrafts: isAdminMode }));
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err.message || "Could not load news.");
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchPosts({ includeDrafts: isAdminMode })
+      .then((data) => {
+        if (!cancelled) {
+          setNewsItems(data);
+          setLoadError(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message || "Could not load news.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdminMode]);
 
   const triggerToast = (msg, type = "success") => {
     setToastMessage({ text: msg, type });
@@ -125,7 +158,7 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect image uploads to POST /api/upload or S3/Cloudinary storage.
   // The server should return the permanent CDN URL for the uploaded image.
-  const handleImageFileChange = (e) => {
+  const handleImageFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -139,12 +172,16 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setFormData((prev) => ({ ...prev, image: reader.result }));
+    setImageUploading(true);
+    try {
+      const url = await uploadImage(file);
+      setFormData((prev) => ({ ...prev, image: url }));
       setFormErrors((prev) => ({ ...prev, image: null }));
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setFormErrors((prev) => ({ ...prev, image: err.message || "Upload failed." }));
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   // Form input change handler
@@ -160,7 +197,7 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
   };
 
   // Form submission: Create or Edit
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
 
     // Basic form validation
@@ -182,56 +219,68 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
       return;
     }
 
-    // BACKEND CONNECTION POINT:
-    // Groupmates: Connect to:
-    // - POST /api/posts (creating a new post)
-    // - PATCH /api/posts/:id (updating existing post)
-    // Send { title, content, category, image, status, author_id }.
     const postPayload = {
-      ...formData,
-      source: "WMSU Alumni Affairs",
-      author: sessionUser?.name || "WMSU Alumni Admin",
-      author_email: sessionUser?.email || "alumni.affairs@wmsu.edu.ph",
+      title: formData.title.trim(),
+      content: formData.content.trim(),
+      category: formData.category,
+      image_url: formData.image || null,
+      status: formData.status,
+      featured: Boolean(formData.featured),
+      type: formData.type || "news",
     };
 
-    const updated = saveStoredPost(postPayload);
-    setNewsItems(updated);
+    try {
+      if (editingPost) {
+        await updatePost(editingPost.id, postPayload);
+      } else {
+        await createPost(postPayload);
+      }
+      await refreshPosts();
 
-    if (selectedArticle && selectedArticle.id === formData.id) {
-      setSelectedArticle({ ...selectedArticle, ...postPayload });
+      if (selectedArticle && selectedArticle.id === formData.id) {
+        setSelectedArticle((prev) => ({ ...prev, ...postPayload, image: postPayload.image_url || "" }));
+      }
+
+      handleCloseModal();
+      triggerToast(
+        editingPost
+          ? "Post updated successfully."
+          : formData.status === "draft"
+          ? "Post saved as draft."
+          : "Post published successfully."
+      );
+    } catch (err) {
+      setFormErrors((prev) => ({ ...prev, submit: err.message || "Could not save the post." }));
     }
-
-    handleCloseModal();
-    triggerToast(
-      editingPost
-        ? "Post updated successfully."
-        : formData.status === "draft"
-        ? "Post saved as draft."
-        : "Post published successfully."
-    );
   };
 
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect to DELETE /api/posts/:id?requester_id=...
   // to delete a news post from PostgreSQL.
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deletingPost) return;
-    const updated = deleteStoredPost(deletingPost.id);
-    setNewsItems(updated);
-    if (selectedArticle?.id === deletingPost.id) {
-      setSelectedArticle(null);
+    try {
+      await deletePost(deletingPost.id);
+      await refreshPosts();
+      if (selectedArticle?.id === deletingPost.id) {
+        setSelectedArticle(null);
+      }
+      setDeletingPost(null);
+      triggerToast(`“${deletingPost.title}” was deleted.`, "info");
+    } catch (err) {
+      triggerToast(err.message || "Could not delete the post.", "info");
     }
-    setDeletingPost(null);
-    triggerToast(`“${deletingPost.title}” was deleted.`, "info");
   };
 
-  // BACKEND CONNECTION POINT:
-  // Groupmates: Connect to PATCH /api/posts/:id with { status: "published" | "draft" }
-  const handleToggleStatus = (post) => {
-    const updated = toggleStoredPostStatus(post.id);
-    setNewsItems(updated);
+  const handleToggleStatus = async (post) => {
     const newStatus = post.status === "published" ? "draft" : "published";
-    triggerToast(`Post status changed to ${newStatus}.`);
+    try {
+      await updatePost(post.id, { status: newStatus });
+      await refreshPosts();
+      triggerToast(`Post status changed to ${newStatus}.`);
+    } catch (err) {
+      triggerToast(err.message || "Could not update the post.", "info");
+    }
   };
 
   const handleNavigate = (e, path) => {
@@ -430,7 +479,7 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
               <article className="article-reader-card">
                 {selectedArticle.image && (
                   <div className="article-reader-image">
-                    <img src={selectedArticle.image} alt={selectedArticle.title} />
+                    <img src={imageSrc(selectedArticle.image)} alt={selectedArticle.title} />
                     <span className="news-card-category">{selectedArticle.category}</span>
                   </div>
                 )}
@@ -577,6 +626,7 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
               </div>
 
               {loading && <p className="content-api-status">Loading posts...</p>}
+              {loadError && <p className="content-api-status">{loadError}</p>}
 
               {/* CATEGORIES */}
               <div
@@ -616,7 +666,7 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
                   >
                     {item.image && (
                       <div className="news-image-wrapper">
-                        <img src={item.image} alt={item.title} loading="lazy" />
+                        <img src={imageSrc(item.image)} alt={item.title} loading="lazy" />
                         <span className="news-card-category">{item.category}</span>
                       </div>
                     )}
@@ -813,8 +863,9 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
                         type="button"
                         className="wmsu-btn wmsu-btn-secondary"
                         onClick={() => fileInputRef.current?.click()}
+                        disabled={imageUploading}
                       >
-                        📁 Upload Image File
+                        {imageUploading ? "Uploading..." : "📁 Upload Image File"}
                       </button>
                     </div>
 
@@ -843,7 +894,7 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
 
                     {formData.image && (
                       <div className="wmsu-image-preview-wrap">
-                        <img src={formData.image} alt="Selected preview" />
+                        <img src={imageSrc(formData.image)} alt="Selected preview" />
                         <button
                           type="button"
                           className="wmsu-image-preview-remove"
@@ -873,6 +924,11 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
                   {formErrors.content && (
                     <small style={{ color: "#dc2626", marginTop: "4px", display: "block" }}>
                       {formErrors.content}
+                    </small>
+                  )}
+                  {formErrors.submit && (
+                    <small style={{ color: "#dc2626", marginTop: "4px", display: "block" }}>
+                      {formErrors.submit}
                     </small>
                   )}
                 </div>

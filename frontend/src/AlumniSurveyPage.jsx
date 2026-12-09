@@ -13,7 +13,6 @@ import {
   getCoursesByCollege,
   getDepartmentsByCollege,
 } from "./wmsuData.js";
-import { submitSurveyCensus } from "./contentStore.js";
 import { apiRequest, getSessionUser } from "./api.js";
 
 /**
@@ -222,7 +221,6 @@ export default function AlumniSurveyPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      submitSurveyCensus(payload);
       setSubmittedData(payload);
       setIsSubmitted(true);
       window.scrollTo({ top: 120, behavior: "smooth" });

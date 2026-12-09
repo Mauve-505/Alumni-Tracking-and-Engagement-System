@@ -104,6 +104,7 @@ const postCreate = z.object({
   type: z.enum(['news', 'update']).optional(),
   category: z.string().max(50).nullish(),
   image_url: z.string().max(500).nullish(),
+  featured: z.boolean().optional(),
   status: postStatus.optional(),
   scheduled_at: nullableDateLike,
 });
@@ -114,6 +115,7 @@ const postUpdate = z.object({
   type: z.enum(['news', 'update']).optional(),
   category: z.string().max(50).nullish(),
   image_url: z.string().max(500).nullish(),
+  featured: z.boolean().optional(),
   status: postStatus.optional(),
   scheduled_at: nullableDateLike,
 });
@@ -122,15 +124,27 @@ const postUpdate = z.object({
 const targetBatch = z
   .union([z.number().int(), z.string().regex(/^\d+$/)])
   .nullish();
+const timeLike = z
+  .string()
+  .regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Must be a time like HH:MM')
+  .nullish();
+const eventStatus = z.enum(['draft', 'published']);
 
 const eventCreate = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().max(5000).nullish(),
   location: z.string().max(200).nullish(),
   event_date: dateLike,
+  start_time: timeLike,
+  end_time: timeLike,
+  rsvp_deadline: nullableDateLike,
+  category: z.string().max(50).nullish(),
+  organizer: z.string().max(150).nullish(),
+  agenda: z.array(z.string()).nullish(),
   image_url: z.string().max(500).nullish(),
   target_college: z.string().max(150).nullish(),
   target_batch: targetBatch,
+  status: eventStatus.optional(),
 });
 
 const eventUpdate = z.object({
@@ -138,9 +152,16 @@ const eventUpdate = z.object({
   description: z.string().max(5000).nullish(),
   location: z.string().max(200).nullish(),
   event_date: dateLike.optional(),
+  start_time: timeLike,
+  end_time: timeLike,
+  rsvp_deadline: nullableDateLike,
+  category: z.string().max(50).nullish(),
+  organizer: z.string().max(150).nullish(),
+  agenda: z.array(z.string()).nullish(),
   image_url: z.string().max(500).nullish(),
   target_college: z.string().max(150).nullish(),
   target_batch: targetBatch,
+  status: eventStatus.optional(),
 });
 
 const rsvp = z.object({
