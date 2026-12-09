@@ -17,16 +17,17 @@ export default function App() {
       <div className="hero" style={{ backgroundImage: `url(${banner})` }}>
         <div className="hero_overlay"></div>
         <div className="hero_content">
-          <span className="hero_label">Western Mindanao State University</span>
+          <span className="hero_label">AlumLink &middot; Western Mindanao State University</span>
           <h1>
             Home of the Crimsons
             <br />
             <span className="accent">Get connected.</span>
           </h1>
           <p>
-            The official WMSU Alumni website. Catch up on the latest news from
-            your alma mater, find upcoming events, and grab the newest merch
-            from the student body.
+            AlumLink is the official alumni platform of Western Mindanao State
+            University. Connecting Alumni, Building Futures: catch up on the
+            latest news from your alma mater, find upcoming events, and stay
+            connected with the Crimson community.
           </p>
           <div className="button_row">
             <button className="login" onClick={() => navigate('/login')}>
@@ -166,11 +167,11 @@ export default function App() {
             <div className="sf_brand">
               <div className="sf_logo_row">
                 <img src={logo} alt="WMSU Logo" />
-                <span>WMSU Alumni</span>
+                <span>AlumLink</span>
               </div>
               <p>
-                Keeping generations of WMSU graduates connected, informed, and
-                engaged across the globe.
+                Connecting Alumni, Building Futures. Keeping generations of WMSU
+                graduates connected, informed, and engaged across the globe.
               </p>
             </div>
 
@@ -205,7 +206,7 @@ export default function App() {
           </div>
 
           <div className="site_footer_bottom">
-            <span>&copy; 2026 WMSU Alumni. All rights reserved.</span>
+            <span>&copy; 2026 AlumLink &middot; Western Mindanao State University. All rights reserved.</span>
             <span>
               Western Mindanao State University &bull; Normal Road, Baliwasan,
               Zamboanga City

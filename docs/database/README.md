@@ -1,6 +1,6 @@
 # Database Documentation
 
-Official database documentation for the Alumni Tracking and Engagement System.
+Official database documentation for **AlumLink**, the Alumni Tracking and Engagement System.
 
 ## Sources of truth
 

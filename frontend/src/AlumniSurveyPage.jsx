@@ -258,9 +258,9 @@ export default function AlumniSurveyPage() {
       <section className="census-hero">
         <div className="census-hero-content">
           <span className="census-eyebrow">
-            Western Mindanao State University • Alumni Tracer &amp; Engagement
+            Western Mindanao State University • AlumLink
           </span>
-          <h1>WMSU Alumni Survey &amp; Census 2026</h1>
+          <h1>AlumLink Alumni Survey &amp; Census 2026</h1>
           <p>
             Help your Alma Mater track the career achievements, educational milestones,
             and whereabouts of Crimson graduates worldwide. Your response guides institutional
@@ -341,7 +341,7 @@ export default function AlumniSurveyPage() {
                 Submit Another Response
               </button>
               <Link to="/home" className="census-btn-submit" style={{ textDecoration: "none" }}>
-                Return to Alumni Portal
+                Return to AlumLink
               </Link>
             </div>
           </div>
@@ -672,7 +672,7 @@ export default function AlumniSurveyPage() {
           <div className="footer_brand">
             <Link to="/" className="brand footer_logo">
               <img src={logo} alt="WMSU logo" />
-              <span>WMSU Alumni</span>
+              <span>AlumLink</span>
             </Link>
             <p>
               Keeping generations of WMSU graduates connected, informed, and engaged across the globe.
@@ -681,7 +681,7 @@ export default function AlumniSurveyPage() {
 
           <div className="footer_links">
             <h3>Explore</h3>
-            <Link to="/home">Alumni Portal</Link>
+            <Link to="/home">AlumLink Home</Link>
             <Link to="/news">News &amp; Updates</Link>
             <Link to="/events">Events</Link>
             <Link to="/directory">Alumni Directory</Link>
@@ -696,7 +696,7 @@ export default function AlumniSurveyPage() {
         </div>
 
         <div className="footer_bottom">
-          <p>© 2026 WMSU Alumni. All rights reserved.</p>
+          <p>© 2026 AlumLink &middot; Western Mindanao State University. All rights reserved.</p>
           <p>Western Mindanao State University • Normal Road, Baliwasan, Zamboanga City</p>
         </div>
       </footer>

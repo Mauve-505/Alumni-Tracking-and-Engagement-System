@@ -392,7 +392,7 @@ export default function AdminContentManagement() {
       )}
 
       <main className="adm_main">
-        <p className="adm_eyebrow">Administrative Suite</p>
+        <p className="adm_eyebrow">AlumLink Administrative Suite</p>
         <h1 className="adm_title">Centralized Content Management</h1>
 
         {/* NAVIGATION TABS */}

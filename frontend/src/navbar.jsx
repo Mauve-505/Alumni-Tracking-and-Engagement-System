@@ -98,10 +98,10 @@ export function Navbar() {
       <Link
         className="navbar_brand"
         to={isAuthenticated ? '/home' : '/'}
-        aria-label="WMSU Alumni Portal Home"
+        aria-label="AlumLink Alumni Portal Home"
       >
         <img src={logo} alt="WMSU Logo" />
-        <p>WMSU Alumni</p>
+        <p>AlumLink</p>
       </Link>
 
       {/* Dropdown Menu for Mobile & Responsive */}

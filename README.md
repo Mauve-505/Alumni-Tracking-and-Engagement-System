@@ -1,4 +1,8 @@
-# Alumni Tracking and Engagement System
+# AlumLink
+
+**Connecting Alumni, Building Futures.**
+
+AlumLink is an Alumni Engagement & Tracking Platform for Western Mindanao State University. It is the product name for the academic project **Alumni Tracking and Engagement System** (Web Development 2).
 
 A web-based platform where alumni update their profiles and stay connected with the institution, while administrators manage alumni records, verify accounts, publish updates, and organize engagement activities.
 

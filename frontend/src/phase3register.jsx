@@ -18,7 +18,7 @@ function App() {
     return (
         <div className="App">
             <div className="authentication">
-                <h2>Pending Verification</h2>
+                <h2>AlumLink &middot; Pending Verification</h2>
                 <p>
                     Thank you for registering! An administrator will review your graduation
                     certificate. You can log in now to complete your profile; administrator

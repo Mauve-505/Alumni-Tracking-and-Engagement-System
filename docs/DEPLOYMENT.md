@@ -1,4 +1,6 @@
-# Deployment Runbook
+# AlumLink Deployment Runbook
+
+AlumLink - Alumni Engagement & Tracking Platform (Western Mindanao State University).
 
 Status: deployment configuration is provided but **has not been executed** in the development environment (Docker is not available there). Verify every command on a staging host before the final deployment.
 

@@ -86,6 +86,7 @@ function App() {
         </div>
 
         <form onSubmit={handleSubmit}>
+          <p><strong>AlumLink</strong> &middot; Connecting Alumni, Building Futures.</p>
           <p>Enter Log-in credentials</p>
 
           <p>Email address:</p>

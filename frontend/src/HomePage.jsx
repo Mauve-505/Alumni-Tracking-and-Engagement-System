@@ -47,7 +47,7 @@ export default function HomePage() {
           category: post.type === "update" ? "Announcement" : "University News",
           date: new Date(post.published_at).toLocaleDateString(),
           description: post.content,
-          author: post.author_email || "WMSU Alumni",
+          author: post.author_email || "WMSU Alumni Affairs",
         })));
         setEventList(events.slice(0, 3).map((event) => {
           const date = new Date(event.event_date);
@@ -84,15 +84,14 @@ export default function HomePage() {
 
   const greetingTitle = userName
     ? `Welcome, ${userName}!`
-    : "Welcome to WMSU Alumni Portal";
+    : "Welcome to AlumLink";
 
   return (
     <div className="homepage">
-      {/* DEMO NOTICE BANNER */}
       <div className="homepage_demo_bar" role="status">
-        <span className="demo_pill">Frontend Demonstration</span>
+        <span className="demo_pill">AlumLink</span>
         <span>
-          You are viewing the authenticated WMSU Alumni Portal Homepage. Content is currently loaded from frontend demonstration data.
+          Alumni Engagement &amp; Tracking Platform. News and events are loaded from the university database.
         </span>
       </div>
 
@@ -105,7 +104,7 @@ export default function HomePage() {
         <div className="homepage_hero_content">
           <div className="homepage_hero_badge">
             <img src={logo} alt="WMSU Seal" className="badge_logo" />
-            <span>Western Mindanao State University &bull; Alumni Engagement</span>
+            <span>AlumLink &bull; Western Mindanao State University</span>
           </div>
 
           <h1 className="homepage_hero_title">{greetingTitle}</h1>
@@ -384,11 +383,11 @@ export default function HomePage() {
             <div className="footer_brand">
               <div className="footer_logo_row">
                 <img src={logo} alt="WMSU Logo" />
-                <span>WMSU Alumni</span>
+                <span>AlumLink</span>
               </div>
               <p>
-                Western Mindanao State University Alumni Tracking &amp; Engagement System.
-                Keeping generations of Crimsons connected, informed, and engaged across the globe.
+                Alumni Engagement &amp; Tracking Platform. Connecting Alumni,
+                Building Futures at Western Mindanao State University.
               </p>
             </div>
 

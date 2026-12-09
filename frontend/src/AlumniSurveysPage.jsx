@@ -89,7 +89,7 @@ export default function AlumniSurveysPage() {
   return (
     <div className="census-page">
       <div className="census-container">
-        <h1>{id ? survey?.title || "Survey" : "Alumni Surveys"}</h1>
+        <h1>{id ? survey?.title || "Survey" : "AlumLink Surveys"}</h1>
 
         {loading && <p>Loading...</p>}
         {error && <p className="census-field-error">{error}</p>}

@@ -176,7 +176,7 @@ export default function AdminVerificationPage() {
   return (
     <div className="adm_page">
       <main className="adm_main">
-        <p className="adm_eyebrow">Admin</p>
+        <p className="adm_eyebrow">AlumLink Admin</p>
         <h1 className="adm_title">Alumni Verification</h1>
 
         <nav className="adm_tabs">

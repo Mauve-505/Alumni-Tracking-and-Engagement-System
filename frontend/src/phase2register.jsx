@@ -90,7 +90,7 @@ function App() {
         return (
             <div className="App">
                 <div className="grad_certificate">
-                    <h2>Graduation Certificate</h2>
+                    <h2>AlumLink Registration &middot; Graduation Certificate</h2>
                     <p>We could not find your registration. Please sign up first.</p>
                     <button type="button" onClick={() => navigate('/register')}>
                         Go to Register
@@ -103,7 +103,7 @@ function App() {
     return (
         <div className="App">
             <form onSubmit={handleSubmit} className={`grad_certificate ${preview ? 'has-preview' : ''}`}>
-                <h2>Graduation Certificate</h2>
+                <h2>AlumLink Registration &middot; Graduation Certificate</h2>
                 <p>Please upload your graduation certificate (image or PDF, max 5 MB) so an administrator can verify you.</p>
 
                 <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={handleFileChange} />

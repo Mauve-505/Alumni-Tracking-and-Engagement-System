@@ -1497,10 +1497,10 @@ export function EventListPage({ onNavigate, showToast }) {
               onClick={(e) => handleNavigate(e, "/")}
             >
               <img src={logo} alt="WMSU logo" />
-              <span>WMSU Alumni</span>
+              <span>AlumLink</span>
             </a>
             <p>
-              Keeping generations of WMSU graduates connected, informed, and engaged across the globe.
+              Connecting Alumni, Building Futures. Keeping generations of WMSU graduates connected, informed, and engaged across the globe.
             </p>
           </div>
 
@@ -1552,7 +1552,7 @@ export function EventListPage({ onNavigate, showToast }) {
         </div>
 
         <div className="footer_bottom">
-          <p>© 2026 WMSU Alumni. All rights reserved.</p>
+          <p>© 2026 AlumLink &middot; Western Mindanao State University. All rights reserved.</p>
           <p>Western Mindanao State University • Normal Road, Baliwasan, Zamboanga City</p>
         </div>
       </footer>

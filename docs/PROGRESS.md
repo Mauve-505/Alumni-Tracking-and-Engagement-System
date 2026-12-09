@@ -1,5 +1,7 @@
 # Project Progress Ledger
 
+Product: **AlumLink** · Formal academic title: **Alumni Tracking and Engagement System**
+
 Last updated: 2026-12-09
 
 Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verification blocked · `PENDING` = not started.

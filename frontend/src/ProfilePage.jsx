@@ -838,7 +838,7 @@ export default function ProfilePage() {
         <div className="profile_footer_inner">
           <div className="footer_brand_small">
             <img src={logo} alt="WMSU Logo" />
-            <span>WMSU Alumni Tracking and Engagement System</span>
+            <span>AlumLink &middot; Alumni Engagement &amp; Tracking Platform</span>
           </div>
           <p className="footer_copy">
             &copy; 2026 Western Mindanao State University. Normal Road, Baliwasan, Zamboanga City.

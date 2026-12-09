@@ -104,7 +104,7 @@ export default function AdminRecords() {
   return (
     <div className="adm_page">
       <main className="adm_main">
-        <p className="adm_eyebrow">Admin</p>
+        <p className="adm_eyebrow">AlumLink Admin</p>
         <h1 className="adm_title">Alumni Records</h1>
         <nav className="adm_tabs">
           <Link to="/admin" className="adm_tab">Dashboard</Link>

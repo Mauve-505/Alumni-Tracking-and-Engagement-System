@@ -161,8 +161,8 @@ function App() {
       {/* Navbar here */}
 
       <div className="register">
-        <h2>Register</h2>
-        <p>Please fill in the form below to create an account.</p>
+        <h2>Join AlumLink</h2>
+        <p>Create your alumni account. Connecting Alumni, Building Futures.</p>
 
         <form onSubmit={handleSubmit}>
           <div className="name-row">

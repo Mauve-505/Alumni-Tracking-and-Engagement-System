@@ -50,7 +50,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="adm_page">
       <main className="adm_main">
-        <p className="adm_eyebrow">Admin</p>
+        <p className="adm_eyebrow">AlumLink Admin</p>
         <h1 className="adm_title">Admin Dashboard</h1>
 
         <nav className="adm_tabs">
