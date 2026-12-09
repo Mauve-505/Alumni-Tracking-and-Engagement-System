@@ -14,7 +14,7 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 | M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | **DONE** |
 | M4 | Privacy, census, surveys and profile completeness | **DONE** |
 | M5 | Operational readiness: persistent uploads, deployment configuration, monitoring, backups | **DONE** |
-| M6 | Cleanup and documentation | PENDING |
+| M6 | Cleanup and documentation | **PARTIAL** - cleanup documented; dead-file deletion awaits approval |
 
 ## M0 verification evidence
 
@@ -213,6 +213,23 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55437, removed after tes
 - Docker image builds and `docker compose up`: Docker is not available in this environment.
 - GitHub Actions workflow: cannot be executed locally.
 - TLS termination and a real-domain deployment.
+
+## M6 verification evidence
+
+### Naming and routing (FUNC-09)
+- Renamed the swapped admin components to `AdminDashboardPage` (`Adminverification.jsx`) and `AdminVerificationPage` (`Admindashboard.jsx`) and updated `main.jsx`.
+- Removed the redundant `GET /api/` achievements alias; `GET /api/achievements` remains.
+
+### Dead code (CQ-04)
+- Confirmed unused: `contentStore.js`, `home.jsx`, `App.css`, `home.css`, `landing-page.css`.
+- Deprecation headers added to `contentStore.js` and `home.jsx`.
+- `docs/LEGACY.md` records the inventory and reasons.
+- **Deletion is pending explicit owner approval** (project rule: never delete user files silently).
+
+### Documentation (CQ-06, CQ-07)
+- README documents request/upload/rate limits and points to the latest executed results.
+- Frontend lint and production build were re-run after the naming changes: PASS.
+- Backend no-database suite: 6 passed, 4 skipped.
 
 ## Git checkpoints
 

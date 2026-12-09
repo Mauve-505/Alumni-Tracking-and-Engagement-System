@@ -1,3 +1,5 @@
+// LEGACY: no longer imported. PostgreSQL is the source of truth.
+// Kept for reference until the owner approves deletion.
 /**
  * CONTENT & INTERACTION STORE (FRONTEND-ONLY)
  * ============================================================================

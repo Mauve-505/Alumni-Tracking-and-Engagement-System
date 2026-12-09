@@ -13,7 +13,7 @@ const EMPTY_TEXT = {
   rejected: "No rejected profiles.",
 };
 
-export default function AdminVerification() {
+export default function AdminVerificationPage() {
   const [tab, setTab] = useState("pending"); // "pending" | "verified" | "rejected"
   const [rows, setRows] = useState([]);
   const [loadedKey, setLoadedKey] = useState(null);

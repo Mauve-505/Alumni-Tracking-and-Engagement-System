@@ -104,7 +104,14 @@ $env:JWT_SECRET = "test-only-secret"
 npm test
 ```
 
-Never point the database tests at a development or production database. The `_test` suffix guard is intentional.
+Never point the database tests at a development or production database. The `_test` suffix guard is intentional. The latest executed results are recorded in [`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+## Request and input limits
+
+- JSON request bodies use Express's default 100 KB limit.
+- Uploads are limited to 5 MB per file (JPEG/PNG/WebP; PDF for certificates) and a per-user quota (`UPLOAD_QUOTA_BYTES`).
+- API, authentication and upload rate limits are configurable; see `backend/.env.example`.
+- Every mutating endpoint validates its payload server-side and returns `400` with field details when invalid.
 
 - `authz.test.js` requires both a `_test` database and `JWT_SECRET`. It verifies forged `requester_id` values are ignored, alumni cannot reach admin routes, cross-user edits are blocked, public views omit private fields, RSVP/census identity comes from the token, and logout revokes the token.
 

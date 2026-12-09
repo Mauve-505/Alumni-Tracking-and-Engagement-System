@@ -15,8 +15,8 @@ import AlumniDetail from './AlumniDetail.jsx';
 import Phase2Register from './phase2register.jsx';
 import Phase3Register from './phase3register.jsx';
 import RequireAdmin from './admin/Requireadmin.jsx';
-import AdminDashboard from './admin/Adminverification.jsx';
-import AdminVerification from './admin/Admindashboard.jsx';
+import AdminDashboardPage from './admin/Adminverification.jsx';
+import AdminVerificationPage from './admin/Admindashboard.jsx';
 import AdminContentManagement from './admin/AdminContentManagement.jsx';
 import AlumniSurveyPage from './AlumniSurveyPage.jsx';
 import AlumniSurveysPage from './AlumniSurveysPage.jsx';
@@ -44,7 +44,7 @@ createRoot(document.getElementById('root')).render(
           path="/admin"
           element={
             <RequireAdmin>
-              <AdminDashboard />
+              <AdminDashboardPage />
             </RequireAdmin>
           }
         />
@@ -60,7 +60,7 @@ createRoot(document.getElementById('root')).render(
           path="/admin/verification"
           element={
             <RequireAdmin>
-              <AdminVerification />
+              <AdminVerificationPage />
             </RequireAdmin>
           }
         />
