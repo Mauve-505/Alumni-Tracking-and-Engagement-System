@@ -21,7 +21,8 @@ function App() {
                 <h2>Pending Verification</h2>
                 <p>
                     Thank you for registering! An administrator will review your graduation
-                    certificate. You can log in once your account is verified.
+                    certificate. You can log in now to complete your profile; administrator
+                    features unlock only after verification.
                 </p>
                 <a>Return to <button type="button" onClick={() => navigate('/login')}>
                 Login
