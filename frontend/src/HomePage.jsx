@@ -13,11 +13,8 @@ export default function HomePage() {
   // information here when connecting the backend in the future.
   const [user] = useState(() => {
     try {
-      const storedProfile = localStorage.getItem("wmsu_profile");
       const storedUser = localStorage.getItem("wmsu_user");
-      if (storedProfile) return JSON.parse(storedProfile);
-      if (storedUser) return JSON.parse(storedUser);
-      return null;
+      return storedUser ? JSON.parse(storedUser) : null;
     } catch {
       // Storage unavailable or invalid JSON; use neutral state
       return null;

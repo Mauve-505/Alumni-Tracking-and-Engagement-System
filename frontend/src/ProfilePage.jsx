@@ -48,8 +48,8 @@ function fromApi(data, extras) {
     bio: data.bio || "",
     status: data.status || "pending",
     alumniId: `WMSU-${data.graduation_year || "0000"}-${String(data.id).padStart(4, "0")}`,
-    middleInitial: extras.middleInitial || "",
-    college: data.college || extras.college || "",
+    middleInitial: data.middle_name || "",
+    college: data.college || "",
     employmentStatus: data.employment_status || "",
     photoUrl: data.photo_url || "",
     rejectionReason: data.rejection_reason || "",
@@ -191,6 +191,7 @@ export default function ProfilePage() {
         body: JSON.stringify({
           first_name: draft.firstName.trim(),
           last_name: draft.lastName.trim(),
+          middle_name: draft.middleInitial.trim() || null,
           graduation_year: parseInt(draft.gradYear, 10),
           program: draft.degree,
           phone: draft.phone,
@@ -204,8 +205,6 @@ export default function ProfilePage() {
 
       // Keep fields the database does not store in the browser
       const extras = {
-        middleInitial: draft.middleInitial,
-        college: draft.college,
         avatarTheme: draft.avatarTheme,
       };
       try {
@@ -651,9 +650,11 @@ export default function ProfilePage() {
                   type="text"
                   name="alumniId"
                   value={draft.alumniId}
-                  onChange={handleChange}
-                  placeholder="e.g. 2022-01982"
+                  readOnly
                 />
+                <small style={{ color: "#64748b" }}>
+                  Alumni identifier generated from your profile record.
+                </small>
               </div>
 
               {/* Email */}
@@ -666,10 +667,12 @@ export default function ProfilePage() {
                   type="email"
                   name="email"
                   value={draft.email}
-                  onChange={handleChange}
+                  readOnly
                   className={errors.email ? "input_error" : ""}
-                  placeholder="e.g. alum@wmsu.edu.ph"
                 />
+                <small style={{ color: "#64748b" }}>
+                  Email is your account identity and cannot be changed here.
+                </small>
                 {errors.email && <span className="field_error">{errors.email}</span>}
               </div>
 

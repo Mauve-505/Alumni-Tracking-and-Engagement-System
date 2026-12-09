@@ -28,6 +28,7 @@ const AUTHENTICATED_LINKS = [
   { label: 'Events', href: '/Eventlist_page' },
   { label: 'Directory', href: '/directory' },
   { label: 'Alumni Census', href: '/survey' },
+  { label: 'Surveys', href: '/surveys' },
   { label: 'Profile', href: '/profile' },
 ];
 

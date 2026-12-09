@@ -17,6 +17,7 @@ CREATE TABLE alumni_profiles (
   user_id INTEGER UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NOT NULL,
+  middle_name VARCHAR(100),
   college VARCHAR(150),
   graduation_year INTEGER CHECK (graduation_year IS NULL OR graduation_year BETWEEN 1900 AND 2100),
   program VARCHAR(150),
@@ -175,6 +176,19 @@ CREATE TABLE survey_answers (
   UNIQUE (response_id, question_id)
 );
 
+-- Census submissions are reviewed before any profile field is changed.
+CREATE TABLE census_submissions (
+  id SERIAL PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES alumni_profiles(id) ON DELETE CASCADE,
+  payload JSONB NOT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'applied', 'rejected')),
+  review_note TEXT,
+  reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
 -- Who did what (verifications, edits, deletions)
 CREATE TABLE audit_log (
   id SERIAL PRIMARY KEY,
@@ -204,6 +218,8 @@ CREATE INDEX idx_surveys_creator ON surveys(created_by);
 CREATE INDEX idx_survey_responses_profile ON survey_responses(profile_id);
 CREATE INDEX idx_survey_answers_question ON survey_answers(question_id);
 CREATE INDEX idx_audit_actor ON audit_log(actor_id);
+CREATE INDEX idx_census_status ON census_submissions(status, created_at);
+CREATE INDEX idx_census_profile ON census_submissions(profile_id);
 
 -- Keep updated_at accurate for every writer, not just the API.
 CREATE OR REPLACE FUNCTION set_updated_at() RETURNS TRIGGER AS $$

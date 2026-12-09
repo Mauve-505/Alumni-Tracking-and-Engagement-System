@@ -57,6 +57,7 @@ const login = z.object({
 const profileUpdate = z.object({
   first_name: z.string().trim().min(1).max(100).optional(),
   last_name: z.string().trim().min(1).max(100).optional(),
+  middle_name: z.string().max(100).nullish(),
   graduation_year: z.number().int().min(1900).max(2100).nullish(),
   program: z.string().max(150).nullish(),
   college: z.string().max(150).nullish(),
@@ -234,6 +235,11 @@ const census = z.object({
   full_name: z.string().max(200).optional(),
 });
 
+const censusReview = z.object({
+  action: z.enum(['apply', 'reject']),
+  note: z.string().max(500).optional(),
+});
+
 // Admin operations
 const setStatus = z.object({
   status: profileStatus,
@@ -267,6 +273,7 @@ module.exports = {
   surveyCreate,
   surveyAnswers,
   census,
+  censusReview,
   setStatus,
   bulkVerify,
   deleteRecord,

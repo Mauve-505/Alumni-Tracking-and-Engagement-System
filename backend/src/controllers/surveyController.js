@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { logAction } = require('../utils/audit');
 
 function validId(value) {
   return (typeof value === 'number' && Number.isInteger(value)) ||
@@ -37,7 +38,7 @@ exports.createSurvey = async (req, res) => {
            (survey_id, question_text, question_type, options, is_required, position)
            VALUES ($1,$2,$3,$4,$5,$6)`,
           [survey.rows[0].id, q.question_text.trim(), q.question_type,
-            q.options || null, q.is_required !== false, i]
+            q.options ? JSON.stringify(q.options) : null, q.is_required !== false, i]
         );
       }
       await client.query('COMMIT');
@@ -202,58 +203,110 @@ exports.surveyResults = async (req, res) => {
 };
 
 exports.submitCensus = async (req, res) => {
-  const payload = req.body;
   try {
     const result = await pool.query(
-      `UPDATE alumni_profiles p SET
-         first_name = COALESCE($1, p.first_name),
-         last_name = COALESCE($2, p.last_name),
-         college = COALESCE($3, p.college),
-         graduation_year = COALESCE($4, p.graduation_year),
-         program = COALESCE($5, p.program),
-         phone = COALESCE($6, p.phone),
-         address = COALESCE($7, p.address),
-         employment_status = COALESCE($8, p.employment_status),
-         updated_at = NOW()
-       WHERE p.id = $9
-       RETURNING p.id`,
-      [
-        payload.first_name || null,
-        payload.last_name || null,
-        payload.college || null,
-        payload.graduation_year ? Number(payload.graduation_year) : null,
-        payload.course_completed || payload.degree || null,
-        payload.contact_number || null,
-        payload.current_location || null,
-        payload.employment_status || null,
-        req.user.profileId,
-      ]
+      `INSERT INTO census_submissions (profile_id, payload)
+       VALUES ($1, $2)
+       RETURNING id, status, created_at`,
+      [req.user.profileId, JSON.stringify(req.body)]
     );
-    if (!result.rows.length) return res.status(404).json({ error: 'Alumni profile not found' });
-
-    let census = await pool.query("SELECT id FROM surveys WHERE title = 'Alumni Census' ORDER BY id ASC LIMIT 1");
-    if (!census.rows.length) {
-      const creator = await pool.query(
-        'SELECT id FROM users ORDER BY CASE WHEN role = $1 THEN 0 ELSE 1 END, id ASC LIMIT 1',
-        ['admin']
-      );
-      if (!creator.rows.length) return res.status(400).json({ error: 'Cannot initialize census without a user' });
-      census = await pool.query(
-        `INSERT INTO surveys (title, description, status, created_by)
-         VALUES ('Alumni Census', 'Official alumni census', 'open', $1)
-         RETURNING id`,
-        [creator.rows[0].id]
-      );
-    }
-    await pool.query(
-      `INSERT INTO survey_responses (survey_id, profile_id)
-       VALUES ($1,$2)
-       ON CONFLICT (survey_id, profile_id) DO UPDATE SET submitted_at = NOW()`,
-      [census.rows[0].id, req.user.profileId]
-    );
-    res.status(201).json({ data: { profile_id: req.user.profileId, census: payload } });
+    res.status(201).json({ data: result.rows[0] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.listCensusSubmissions = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT c.id, c.profile_id, c.payload, c.status, c.review_note,
+              c.reviewed_by, c.reviewed_at, c.created_at,
+              p.first_name, p.last_name, u.email
+       FROM census_submissions c
+       JOIN alumni_profiles p ON p.id = c.profile_id
+       JOIN users u ON u.id = p.user_id
+       ORDER BY CASE WHEN c.status = 'pending' THEN 0 ELSE 1 END, c.created_at DESC
+       LIMIT 200`
+    );
+    res.json({ data: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.reviewCensusSubmission = async (req, res) => {
+  const { id } = req.params;
+  const { action, note } = req.body;
+  if (!validId(id)) return res.status(400).json({ error: 'Invalid census id' });
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const found = await client.query(
+      'SELECT * FROM census_submissions WHERE id = $1 FOR UPDATE',
+      [id]
+    );
+    if (!found.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Census submission not found' });
+    }
+    const submission = found.rows[0];
+    if (submission.status !== 'pending') {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'This census submission was already reviewed' });
+    }
+
+    if (action === 'apply') {
+      const payload = submission.payload;
+      await client.query(
+        `UPDATE alumni_profiles SET
+           first_name = COALESCE($1, first_name),
+           last_name = COALESCE($2, last_name),
+           middle_name = COALESCE($3, middle_name),
+           college = COALESCE($4, college),
+           graduation_year = COALESCE($5::int, graduation_year),
+           program = COALESCE($6, program),
+           phone = COALESCE($7, phone),
+           address = COALESCE($8, address),
+           employment_status = COALESCE($9, employment_status),
+           updated_at = NOW()
+         WHERE id = $10`,
+        [
+          payload.first_name || null,
+          payload.last_name || null,
+          payload.middle_name || null,
+          payload.college || null,
+          payload.graduation_year ? Number(payload.graduation_year) : null,
+          payload.course_completed || payload.degree || null,
+          payload.contact_number || null,
+          payload.current_location || null,
+          payload.employment_status || null,
+          submission.profile_id,
+        ]
+      );
+    }
+
+    const status = action === 'apply' ? 'applied' : 'rejected';
+    await client.query(
+      `UPDATE census_submissions SET
+         status = $1, review_note = $2, reviewed_by = $3, reviewed_at = NOW()
+       WHERE id = $4`,
+      [status, note || null, req.user.id, id]
+    );
+    await client.query('COMMIT');
+
+    await logAction(req.user.id, `census_${action}`, 'census_submission', Number(id));
+    res.json({ data: { id: Number(id), status } });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (err.code === '23514' || err.code === '22P02') {
+      return res.status(400).json({ error: 'Census data could not be applied' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  } finally {
+    client.release();
   }
 };

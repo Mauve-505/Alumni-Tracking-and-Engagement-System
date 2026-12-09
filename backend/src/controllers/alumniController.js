@@ -87,7 +87,7 @@ exports.getAlumniById = async (req, res) => {
 
   try {
     const profile = await pool.query(
-      `SELECT p.id, p.user_id, u.email, p.first_name, p.last_name,
+      `SELECT p.id, p.user_id, u.email, p.first_name, p.last_name, p.middle_name,
               p.graduation_year, p.program, p.college, p.employment_status,
               p.phone, p.address, p.bio, p.photo_url, p.status,
               p.rejection_reason, (p.certificate_url IS NOT NULL) AS has_certificate,
@@ -148,7 +148,7 @@ exports.getAlumniById = async (req, res) => {
 exports.updateAlumni = async (req, res) => {
   const { id } = req.params;
   const {
-    first_name, last_name, graduation_year,
+    first_name, last_name, middle_name, graduation_year,
     program, college, employment_status, phone, address, bio, photo_url,
   } = req.body;
 
@@ -183,12 +183,13 @@ exports.updateAlumni = async (req, res) => {
          address = COALESCE($8, address),
          bio = COALESCE($9, bio),
          photo_url = COALESCE($10, photo_url),
+         middle_name = COALESCE($11, middle_name),
          updated_at = NOW()
-       WHERE id = $11
-       RETURNING id, user_id, first_name, last_name, graduation_year, program, college,
+       WHERE id = $12
+       RETURNING id, user_id, first_name, last_name, middle_name, graduation_year, program, college,
                  employment_status, phone, address, bio, photo_url, status, updated_at`,
       [first_name, last_name, graduation_year, program, college, employment_status,
-       phone, address, bio, photo_url, id]
+       phone, address, bio, photo_url, middle_name, id]
     );
 
     res.json({ data: result.rows[0] });

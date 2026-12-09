@@ -19,6 +19,7 @@ import AdminDashboard from './admin/Adminverification.jsx';
 import AdminVerification from './admin/Admindashboard.jsx';
 import AdminContentManagement from './admin/AdminContentManagement.jsx';
 import AlumniSurveyPage from './AlumniSurveyPage.jsx';
+import AlumniSurveysPage from './AlumniSurveysPage.jsx';
 import AdminRecords from './admin/AdminRecords.jsx';
 import AdminSurveys from './admin/AdminSurveys.jsx';
 
@@ -72,6 +73,8 @@ createRoot(document.getElementById('root')).render(
         <Route path="/newsandupdates" element={<News />} />
         <Route path="/survey" element={<AlumniSurveyPage />} />
         <Route path="/census" element={<AlumniSurveyPage />} />
+        <Route path="/surveys" element={<AlumniSurveysPage />} />
+        <Route path="/surveys/:id" element={<AlumniSurveysPage />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>

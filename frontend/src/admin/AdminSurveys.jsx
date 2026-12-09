@@ -29,6 +29,7 @@ export default function AdminSurveys() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [censusSubmissions, setCensusSubmissions] = useState([]);
 
   const loadSurveys = useCallback(async () => {
     const data = await request('/api/surveys');
@@ -46,6 +47,18 @@ export default function AdminSurveys() {
       });
     return () => { cancelled = true; };
   }, [loadSurveys]);
+
+  useEffect(() => {
+    let cancelled = false;
+    request('/api/admin/census-submissions')
+      .then((data) => {
+        if (!cancelled) setCensusSubmissions(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || "Could not load census submissions.");
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const updateQuestion = (index, key, value) => {
     setQuestions((items) => items.map((item, i) => i === index ? { ...item, [key]: value } : item));
@@ -95,6 +108,28 @@ export default function AdminSurveys() {
       setResults(await request(`/api/surveys/${surveyId}/results`));
     } catch (err) {
       setError(err.message || "Could not load results.");
+    }
+  };
+
+  const reviewCensus = async (submission, action) => {
+    const note = action === "reject"
+      ? window.prompt("Reason for rejection (optional):") || ""
+      : "";
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await request(`/api/admin/census-submissions/${submission.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, note: note || undefined }),
+      });
+      setMessage(`Census submission ${action === "apply" ? "applied to the profile" : "rejected"}.`);
+      setCensusSubmissions(await request('/api/admin/census-submissions'));
+    } catch (err) {
+      setError(err.message || "Could not review the census submission.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -189,6 +224,39 @@ export default function AdminSurveys() {
             })}
           </section>
         )}
+        <section className="adm_card" style={{ marginTop: 20 }}>
+          <h2>Census submissions</h2>
+          {!censusSubmissions.length && <p className="adm_muted">No census submissions have been received.</p>}
+          <ul className="adm_list">
+            {censusSubmissions.map((submission) => (
+              <li key={submission.id}>
+                <strong>#{submission.id} · {submission.first_name} {submission.last_name}</strong>
+                <span className="adm_meta">
+                  {submission.email} · {submission.status} · {new Date(submission.created_at).toLocaleString()}
+                </span>
+                <details>
+                  <summary>Submitted data</summary>
+                  <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>
+                    {JSON.stringify(submission.payload, null, 2)}
+                  </pre>
+                </details>
+                {submission.review_note && (
+                  <span className="adm_meta">Review note: {submission.review_note}</span>
+                )}
+                {submission.status === "pending" && (
+                  <div style={{ marginTop: 8 }}>
+                    <button type="button" className="adm_btn primary" disabled={busy} onClick={() => reviewCensus(submission, "apply")}>
+                      Apply to profile
+                    </button>{" "}
+                    <button type="button" className="adm_btn danger" disabled={busy} onClick={() => reviewCensus(submission, "reject")}>
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
     </div>
   );

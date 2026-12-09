@@ -12,7 +12,7 @@ Status: `DONE` = implemented and verified · `PARTIAL` = implemented, verificati
 | M1 | Perimeter hardening: server-side validation, rate limits, CORS, error mapping | **DONE** |
 | M2 | Identity and access control: real authentication, remove `requester_id` trust, public PII removal, certificate/privacy fixes | **DONE** |
 | M3 | Data model alignment: PostgreSQL as the single source of truth for content, events, RSVPs and profiles | **DONE** |
-| M4 | Privacy, census, surveys and profile completeness | PENDING |
+| M4 | Privacy, census, surveys and profile completeness | **DONE** |
 | M5 | Operational readiness: persistent uploads, deployment configuration, monitoring, backups | PENDING |
 | M6 | Cleanup and documentation | PENDING |
 
@@ -144,6 +144,40 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55434, removed after tes
 | Event workflow | create `201`, RSVP `200` (correct profile), `my_response=going`, roster `200` with `registered_at`, attendance `200`, update `200` |
 
 Environment: disposable PostgreSQL 18.6 cluster on port 55435, removed after testing. The installed service on port 5432 was never touched.
+
+## M4 verification evidence
+
+### Census workflow (FUNC-02)
+- `census_submissions` stores the complete submitted payload; it no longer overwrites the profile directly.
+- Administrators review submissions on `/admin/surveys` and explicitly apply or reject them. Applying maps the payload to profile fields inside a transaction; a second review returns `409`.
+- Applying a census is audited through `audit_log`.
+
+### Survey participation (FUNC-03)
+- New `/surveys` and `/surveys/:id` pages list open surveys, render single-choice, multiple-choice, text and rating questions, enforce required questions, and submit through `POST /api/surveys/:id/answers`.
+- The M4 test exposed a pre-existing JSONB serialization bug in survey choice options (Postgres array literal instead of JSON). It was fixed in `surveyController.createSurvey`.
+
+### Profile completeness (FUNC-06)
+- Added `alumni_profiles.middle_name`; it is read and written through the profile API and UI.
+- Email is read-only with an explanation that it is the account identity.
+- Alumni identifier is read-only and generated from the record.
+- `wmsu_profile_extras` now holds only the avatar accent colour; the unused `wmsu_profile` copy was removed.
+
+### Migration 005
+- Fresh setup created `middle_name` and `census_submissions`.
+- Restored M3-state database with `000`-`004` recorded: only `005` applied; existing user, profile and post were preserved.
+- Second run was a no-op.
+
+### Test results (actual)
+| Check | Result |
+|---|---|
+| `npm test` without database/secret | 6 passed, 3 skipped |
+| `npm test` with disposable `_test` database and `JWT_SECRET` | **9 passed, 0 failed** |
+| `npm run lint` (frontend) | PASS |
+| `npm run build` (frontend) | PASS |
+| Census review test | submission stored, profile unchanged before review, applied after review, repeat review `409` |
+| Survey test | created, answered, results count 1, invalid choice `400` |
+
+Environment: disposable PostgreSQL 18.6 cluster on port 55436, removed after testing. The installed service on port 5432 was never touched.
 
 ## Git checkpoints
 

@@ -84,6 +84,10 @@ npm run preview
 
 All application data - alumni profiles, employment and education history, news, events, RSVPs, attendance, surveys and census - is stored in PostgreSQL. The legacy `frontend/src/contentStore.js` localStorage store is no longer imported by the application.
 
+- Alumni can browse and answer open surveys at `/surveys`.
+- Census submissions are stored in `census_submissions` and reviewed at `/admin/surveys`; an administrator must apply them before profile fields change.
+- Profile email is an account identity and is read-only in the profile screen. Middle name, college and the other academic fields persist in PostgreSQL; only the avatar accent colour remains a browser preference.
+
 ## Tests
 
 ```bash
