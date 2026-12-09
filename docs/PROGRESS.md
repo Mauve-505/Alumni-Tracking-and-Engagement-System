@@ -225,3 +225,4 @@ Environment: disposable PostgreSQL 18.6 cluster on port 55437, removed after tes
 | `2f97acc` | M2: signed sessions, server-side authorization, privacy fixes, admin bootstrap |
 | `6eb1783` | M3: PostgreSQL content model, admin content UIs, integrity constraints |
 | `44a41a0` | M4: profile persistence, census review workflow, alumni survey participation |
+| `a5b6e7b` | M5: upload quotas/metadata, storage config, containers, CI, deployment runbook |
