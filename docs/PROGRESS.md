@@ -345,6 +345,19 @@ Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, 
 - Production smoke test (Chrome): 9/9 passed - inline error with no browser alert, admin login, admin sidebar, direct `/admin/records` navigation, directory, audit log, no page errors, no non-aborted network failures.
 - Known limitations: Render free filesystem is ephemeral for uploads; free services spin down when idle. The database password was shared in chat during setup and should be rotated.
 
+## Final-phase access, dialogs and RSVP verification
+
+- Removed every native browser dialog: verification/bulk verify, record deletion, history deletion and census review now use the in-app `ConfirmDialog`; authentication errors remain inline. Repository search finds no `window.confirm/alert/prompt`.
+- Added administrator account disable/enable:
+  - Migration `007_user_account_access.sql` adds `users.is_active`.
+  - Disabled accounts are blocked at login and by existing tokens; disabling increments `token_version`.
+  - `PATCH /api/admin/records/:id/access` is admin-only and audited as `account_disabled` / `account_enabled`.
+  - Records UI offers Disable/Enable, and stacks into action cards below 760px so actions stay visible on phones.
+- RSVP cancellation now deletes the RSVP row, and attendee counts exclude `declined`, so the count goes back down.
+- Admin sidebar collapses at 900px.
+- Production verification against the deployed app: **17/17 passed** - account disable blocks token and login, re-enable restores login, RSVP count `1 → 0` on cancel, custom confirm dialogs for disable and verify, no native dialogs, mobile sidebar renders and record actions stay in the viewport.
+- Migration 007 was applied to the Render PostgreSQL database before the backend redeploy.
+
 ## Git checkpoints
 
 | Commit | Purpose |

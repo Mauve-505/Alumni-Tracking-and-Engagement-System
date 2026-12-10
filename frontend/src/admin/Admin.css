@@ -120,13 +120,18 @@
 .adm_audit_table code { font-size: 12px; word-break: break-word; }
 
 @media (max-width: 760px) {
-  .adm_records_table th:last-child,
-  .adm_records_table td:last-child {
-    position: sticky;
-    right: 0;
+  .adm_records_table_wrap { display: none; }
+  .adm_record_cards { display: grid; gap: 12px; }
+  .adm_record_card {
     background: #fff;
-    box-shadow: -6px 0 8px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e7e9ee;
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(16, 45, 80, 0.05);
   }
+  .adm_record_card_head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .adm_record_card_meta { color: var(--muted); font-size: 13px; margin-bottom: 2px; overflow-wrap: anywhere; }
+  .adm_record_card_actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 }
 .adm_list, .adm_links { list-style: none; margin: 0; padding: 0; }
 .adm_list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eef0f4; flex-wrap: wrap; }
@@ -159,6 +164,7 @@
 }
 
 .adm_rows { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.adm_record_cards { display: none; }
 .adm_row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #fff; border: 1px solid #e7e9ee;
   border-radius: 12px; padding: 16px 20px; box-shadow: 0 2px 8px rgba(16, 45, 80, 0.05);

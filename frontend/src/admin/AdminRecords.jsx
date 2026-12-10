@@ -12,6 +12,19 @@ function csvCell(value) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
+function RecordActions({ record, onEdit, onToggle, onDelete }) {
+  return (
+    <>
+      <button className="adm_btn" type="button" onClick={() => onEdit(record)}>Edit</button>{" "}
+      <button className="adm_btn" type="button" onClick={() => onToggle(record)}>
+        {record.is_active === false ? "Enable" : "Disable"}
+      </button>{" "}
+      <button className="adm_btn danger" type="button" onClick={() => onDelete(record)}>Delete</button>{" "}
+      <Link className="adm_btn" to={`/alumni/${record.id}`}>View</Link>
+    </>
+  );
+}
+
 export default function AdminRecords() {
   const [filters, setFilters] = useState(() => {
     const params = new URLSearchParams(window.location.search);
@@ -173,7 +186,8 @@ export default function AdminRecords() {
           {loading && <p className="adm_muted">Loading records...</p>}
           {!loading && !records.length && <p className="adm_muted">No records match these filters.</p>}
           {!loading && records.length > 0 && (
-            <div style={{ overflowX: "auto" }}>
+            <>
+            <div className="adm_records_table_wrap" style={{ overflowX: "auto" }}>
               <table className="adm_records_table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead><tr>{["Name", "Email", "College", "Program", "Batch", "Employment", "Status", "Actions"].map((heading) => <th key={heading} style={{ padding: 10 }}>{heading}</th>)}</tr></thead>
                 <tbody>
@@ -190,18 +204,43 @@ export default function AdminRecords() {
                         {record.is_active === false && <span className="adm_pill disabled" style={{ marginLeft: 6 }}>Disabled</span>}
                       </td>
                       <td style={{ padding: 10, whiteSpace: "nowrap" }}>
-                        <button className="adm_btn" type="button" onClick={() => { setMessage(""); setEditing({ ...record }); }}>Edit</button>{" "}
-                        <button className="adm_btn" type="button" onClick={() => toggleAccess(record)}>
-                          {record.is_active === false ? "Enable" : "Disable"}
-                        </button>{" "}
-                        <button className="adm_btn danger" type="button" onClick={() => deleteRecord(record)}>Delete</button>{" "}
-                        <Link className="adm_btn" to={`/alumni/${record.id}`}>View</Link>
+                        <RecordActions
+                          record={record}
+                          onEdit={(r) => { setMessage(""); setEditing({ ...r }); }}
+                          onToggle={toggleAccess}
+                          onDelete={deleteRecord}
+                        />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+
+            <div className="adm_record_cards">
+              {records.map((record) => (
+                <article className="adm_record_card" key={record.id}>
+                  <div className="adm_record_card_head">
+                    <strong>{record.first_name} {record.last_name}</strong>
+                    <span className={`adm_pill ${record.status}`}>{record.status}</span>
+                    {record.is_active === false && <span className="adm_pill disabled">Disabled</span>}
+                  </div>
+                  <div className="adm_record_card_meta">{record.email}</div>
+                  <div className="adm_record_card_meta">
+                    {[record.college, record.program, record.graduation_year].filter(Boolean).join(" • ") || "No academic details"}
+                  </div>
+                  <div className="adm_record_card_actions">
+                    <RecordActions
+                      record={record}
+                      onEdit={(r) => { setMessage(""); setEditing({ ...r }); }}
+                      onToggle={toggleAccess}
+                      onDelete={deleteRecord}
+                    />
+                  </div>
+                </article>
+              ))}
+            </div>
+            </>
           )}
         </section>
         {editing && (
