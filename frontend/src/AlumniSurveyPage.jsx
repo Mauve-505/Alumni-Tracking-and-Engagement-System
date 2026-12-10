@@ -58,6 +58,7 @@ export default function AlumniSurveyPage() {
   const [errors, setErrors] = useState({});
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
+  const sessionUser = getSessionUser();
 
   // Available courses dependent on chosen college (if college chosen first)
   const availableCourses = useMemo(() => {
@@ -270,7 +271,19 @@ export default function AlumniSurveyPage() {
       </section>
 
       <div className="census-container">
-        {isSubmitted && submittedData ? (
+        {!sessionUser ? (
+          <div className="census-card census-login-gate">
+            <h2>Log in to take the census</h2>
+            <p>
+              You need an AlumLink account to submit your alumni census response.
+              Log in or create an account to continue.
+            </p>
+            <div className="census-login-actions">
+              <Link to="/login" className="census-btn-submit">Log in</Link>
+              <Link to="/register" className="census-btn-reset">Create an account</Link>
+            </div>
+          </div>
+        ) : isSubmitted && submittedData ? (
           /* CONFIRMATION / FEEDBACK STATE */
           <div className="census-success-card fade-in">
             <div className="census-success-icon">✓</div>

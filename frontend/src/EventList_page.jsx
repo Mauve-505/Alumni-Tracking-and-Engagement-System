@@ -4,7 +4,6 @@ import "./Events.css";
 import "./EventAndNews.css";
 import "./ContentManagement.css";
 import logo from "./assets/wmsu-logo.png";
-import menu from "./assets/menu-dots.png";
 import schoolPic from "./assets/wmsu_school_picture.jpg";
 import buildingPic from "./assets/wmsu-building.png";
 import heroPic from "./assets/hero.png";
@@ -35,14 +34,6 @@ const presetImages = [
   { label: "Alumni Gathering", url: heroPic },
 ];
 
-const navLinks = [
-  { label: "Home", href: "/home" },
-  { label: "News & Updates", href: "/news" },
-  { label: "Events", href: "/events" },
-  { label: "Directory", href: "/directory" },
-  { label: "Alumni Census", href: "/survey" },
-];
-
 export function EventListPage({ onNavigate, showToast }) {
   const navigate = useNavigate();
   // BACKEND CONNECTION POINT:
@@ -64,7 +55,6 @@ export function EventListPage({ onNavigate, showToast }) {
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'published' | 'draft'
   const [search, setSearch] = useState("");
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const [openNav, setOpenNav] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [feedbackMessage, setFeedbackMessage] = useState("");
 
@@ -406,7 +396,6 @@ export function EventListPage({ onNavigate, showToast }) {
 
   const handleNavigate = (e, path) => {
     if (e) e.preventDefault();
-    setOpenNav(false);
     if (onNavigate) {
       onNavigate(path);
     } else {
@@ -485,41 +474,6 @@ export function EventListPage({ onNavigate, showToast }) {
           {toastMessage.text}
         </div>
       )}
-
-      {/* UNIFIED HEADER */}
-      <header className="header">
-        <div className="menu_wrap">
-          <button
-            type="button"
-            className="menu_button"
-            onClick={() => setOpenNav(!openNav)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={openNav}
-          >
-            <img src={menu} alt="" />
-          </button>
-
-          {openNav && (
-            <div className="dropdown">
-              {navLinks.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  onClick={(e) => handleNavigate(e, item.href)}
-                >
-                  {item.label}
-                </a>
-              ))}
-              <a href="/login" onClick={(e) => handleNavigate(e, "/login")}>
-                Login / Sign Up
-              </a>
-              <a href="/register" onClick={(e) => handleNavigate(e, "/register")}>
-                Join Community
-              </a>
-            </div>
-          )}
-        </div>
-      </header>
 
       <main className="events-main">
         <div className="events-content">

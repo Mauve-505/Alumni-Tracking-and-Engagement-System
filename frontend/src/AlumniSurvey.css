@@ -348,3 +348,24 @@
   margin-top: 0;
   color: var(--wmsu-navy);
 }
+
+.census-login-gate {
+  text-align: center;
+}
+.census-login-gate h2 {
+  margin-top: 0;
+  color: var(--wmsu-navy);
+}
+.census-login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+.census-login-actions a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

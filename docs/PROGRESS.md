@@ -316,6 +316,12 @@ Verification: Chrome at 1440x900 and 390x844 against the running application; no
 
 Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, audit rows rendered, confirmation cancelled, confirmation accepted, temporary test account removed.
 
+## Final-phase mobile and census fixes
+
+- **Census login gate:** anonymous visitors to `/survey` now see a "Log in to take the census" card with Log in / Create an account links instead of a form they cannot submit. Submission remains protected by the API.
+- **Duplicate mobile header removed:** the Events and News pages rendered a second sticky header containing only a menu button, on top of the global navbar. Removed from both pages along with its now-unused state/imports.
+- Verified in Chrome at 414x896: no duplicate header, hero still renders, zero horizontally overflowing elements; census gate shown and form hidden for anonymous users.
+
 ## Git checkpoints
 
 | Commit | Purpose |

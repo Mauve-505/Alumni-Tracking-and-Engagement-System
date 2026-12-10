@@ -4,7 +4,6 @@ import "./NewsUpdates.css";
 import "./EventAndNews.css";
 import "./ContentManagement.css";
 import logo from "./assets/wmsu-logo.png";
-import menu from "./assets/menu-dots.png";
 import schoolPic from "./assets/wmsu_school_picture.jpg";
 import buildingPic from "./assets/wmsu-building.png";
 import heroPic from "./assets/hero.png";
@@ -32,14 +31,6 @@ const presetImages = [
   { label: "Alumni Gathering", url: heroPic },
 ];
 
-const navLinks = [
-  { label: "Home", href: "/home" },
-  { label: "News & Updates", href: "/news" },
-  { label: "Events", href: "/events" },
-  { label: "Directory", href: "/directory" },
-  { label: "Alumni Census", href: "/survey" },
-];
-
 export function NewsAndUpdatesPage({ onNavigate, showToast }) {
   const navigate = useNavigate();
   // BACKEND CONNECTION POINT:
@@ -58,7 +49,6 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All News");
   const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'published' | 'draft'
-  const [openNav, setOpenNav] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [feedback, setFeedback] = useState("");
   const [feedbackMessage, setFeedbackMessage] = useState("");
@@ -285,7 +275,6 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
 
   const handleNavigate = (e, path) => {
     if (e) e.preventDefault();
-    setOpenNav(false);
     if (onNavigate) {
       onNavigate(path);
     } else {
@@ -365,41 +354,6 @@ export function NewsAndUpdatesPage({ onNavigate, showToast }) {
           {toastMessage.text}
         </div>
       )}
-
-      {/* UNIFIED HEADER */}
-      <header className="header">
-        <div className="menu_wrap">
-          <button
-            className="menu_button"
-            onClick={() => setOpenNav(!openNav)}
-            aria-label="Toggle navigation menu"
-            aria-expanded={openNav}
-            type="button"
-          >
-            <img src={menu} alt="" />
-          </button>
-
-          {openNav && (
-            <div className="dropdown">
-              {navLinks.map((item) => (
-                <a
-                  key={item.label}
-                  href={item.href}
-                  onClick={(e) => handleNavigate(e, item.href)}
-                >
-                  {item.label}
-                </a>
-              ))}
-              <a href="/login" onClick={(e) => handleNavigate(e, "/login")}>
-                Login / Sign Up
-              </a>
-              <a href="/register" onClick={(e) => handleNavigate(e, "/register")}>
-                Join Community
-              </a>
-            </div>
-          )}
-        </div>
-      </header>
 
       <main className="news-main">
         <section className="news-content">
