@@ -365,6 +365,14 @@ Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, 
 - Moved the Home-page Spotlight to the first content section, above Latest News. It remains the first highlight card on the landing page.
 - Verified in production with a temporary featured post: landing shows it as the first card; Home Spotlight is above Latest News (`top 548` vs `805`); 0 page errors. The temporary post was removed afterward.
 
+## Final-phase survey, news and achievement fixes
+
+- **Survey page:** replaced the reused census styling with a compact dedicated layout. A single-choice question is now 149px tall, the radio and label are 10px apart, and there is no horizontal overflow (verified locally at 1024x768).
+- **News images:** featured posts no longer span the full grid or use a taller image. Production check measured equal card widths (353px vs 353px) and equal image heights (210px vs 210px).
+- **Alumni detail:** the header now shows the uploaded profile photo instead of initials. Verified in production with an uploaded PNG.
+- **Achievements:** alumni can now add achievements to their own profile; marking an achievement as featured remains admin-only. Production check: own create `201` with `is_featured=false`, self-feature `403`, admin feature succeeds.
+- Backend suite: **11/11 passed** on a fresh database. Frontend ESLint and production build pass.
+
 ## Git checkpoints
 
 | Commit | Purpose |
