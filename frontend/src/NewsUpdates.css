@@ -273,9 +273,9 @@
 }
 
 .news-card-featured {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-column: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 @media (max-width: 820px) {
@@ -292,8 +292,8 @@
 }
 
 .news-card-featured .news-image-wrapper {
-  height: 100%;
-  min-height: 280px;
+  height: 210px;
+  min-height: 0;
 }
 
 .news-image-wrapper img {

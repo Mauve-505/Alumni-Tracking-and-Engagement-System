@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import "./AlumniSurvey.css";
+import "./AlumniSurveysPage.css";
 import { API_URL, apiFetch, getSessionUser } from "./api";
 
 export default function AlumniSurveysPage() {
@@ -87,82 +87,81 @@ export default function AlumniSurveysPage() {
   };
 
   return (
-    <div className="census-page survey-list-page">
-      <div className="census-container">
-        <h1>{id ? survey?.title || "Survey" : "AlumLink Surveys"}</h1>
+    <div className="surveys-page">
+      <div className="surveys-container">
+        <h1 className="surveys-title">{id ? survey?.title || "Survey" : "AlumLink Surveys"}</h1>
 
-        {loading && <p>Loading...</p>}
-        {error && <p className="census-field-error">{error}</p>}
+        {loading && <p className="surveys-muted">Loading...</p>}
+        {error && <p className="surveys-error" role="alert">{error}</p>}
 
         {!id && !loading && surveys.length === 0 && (
-          <div className="census-card survey-empty-state">
+          <div className="survey-empty">
             <h2>No open surveys</h2>
             <p>There are no open surveys right now. Check back later for new alumni surveys.</p>
           </div>
         )}
 
         {!id && surveys.length > 0 && (
-          <div style={{ display: "grid", gap: 16 }}>
+          <div className="survey-list">
             {surveys.map((item) => (
-              <article key={item.id} className="census-card" style={{ padding: 20 }}>
-                <h2 style={{ marginTop: 0 }}>{item.title}</h2>
+              <article key={item.id} className="survey-card">
+                <h2>{item.title}</h2>
                 {item.description && <p>{item.description}</p>}
-                <p style={{ color: "#64748b", fontSize: 13 }}>
+                <p className="survey-meta">
                   {item.question_count} question(s)
                   {item.closes_at ? ` · closes ${new Date(item.closes_at).toLocaleDateString()}` : ""}
                 </p>
-                <Link to={`/surveys/${item.id}`} className="census-btn-submit" style={{ textDecoration: "none" }}>
-                  Answer survey
-                </Link>
+                <Link to={`/surveys/${item.id}`} className="survey-btn">Answer survey</Link>
               </article>
             ))}
           </div>
         )}
 
         {id && survey && submitted && (
-          <div className="census-success-card">
+          <div className="survey-success">
             <h2>Response submitted</h2>
             <p>Your answers were saved. Thank you for participating.</p>
-            <Link to="/surveys">Back to surveys</Link>
+            <Link to="/surveys" className="survey-btn">Back to surveys</Link>
           </div>
         )}
 
         {id && survey && !submitted && (
-          <form className="census-card" onSubmit={handleSubmit} style={{ padding: 24 }}>
-            {survey.description && <p>{survey.description}</p>}
+          <form className="survey-card survey-form" onSubmit={handleSubmit}>
+            {survey.description && <p className="survey-description">{survey.description}</p>}
+
             {survey.questions.map((question) => (
-              <div className="census-field" key={question.id} style={{ marginBottom: 18 }}>
-                <label style={{ fontWeight: 600 }}>
+              <fieldset className="survey-question" key={question.id}>
+                <legend className="survey-question-title">
                   {question.question_text}
-                  {question.is_required ? " *" : ""}
-                </label>
+                  {question.is_required && <span className="survey-required"> *</span>}
+                </legend>
 
                 {question.question_type === "single_choice" && (
-                  <div style={{ display: "grid", gap: 6 }}>
+                  <div className="survey-options">
                     {(question.options || []).map((option) => (
-                      <label key={option} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <label key={option} className="survey-option">
                         <input
                           type="radio"
                           name={`q-${question.id}`}
                           checked={answers[question.id] === option}
                           onChange={() => setAnswer(question.id, option)}
                         />
-                        {option}
+                        <span>{option}</span>
                       </label>
                     ))}
                   </div>
                 )}
 
                 {question.question_type === "multiple_choice" && (
-                  <div style={{ display: "grid", gap: 6 }}>
+                  <div className="survey-options">
                     {(question.options || []).map((option) => (
-                      <label key={option} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      <label key={option} className="survey-option">
                         <input
                           type="checkbox"
                           checked={(answers[question.id] || []).includes(option)}
                           onChange={() => toggleMultiple(question.id, option)}
                         />
-                        {option}
+                        <span>{option}</span>
                       </label>
                     ))}
                   </div>
@@ -170,6 +169,7 @@ export default function AlumniSurveysPage() {
 
                 {question.question_type === "text" && (
                   <textarea
+                    className="survey-input"
                     rows={3}
                     value={answers[question.id] || ""}
                     onChange={(e) => setAnswer(question.id, e.target.value)}
@@ -178,6 +178,7 @@ export default function AlumniSurveysPage() {
 
                 {question.question_type === "rating" && (
                   <select
+                    className="survey-input"
                     value={answers[question.id] || ""}
                     onChange={(e) => setAnswer(question.id, e.target.value)}
                   >
@@ -187,9 +188,10 @@ export default function AlumniSurveysPage() {
                     ))}
                   </select>
                 )}
-              </div>
+              </fieldset>
             ))}
-            <button type="submit" className="census-btn-submit">Submit answers</button>
+
+            <button type="submit" className="survey-btn">Submit answers</button>
           </form>
         )}
       </div>

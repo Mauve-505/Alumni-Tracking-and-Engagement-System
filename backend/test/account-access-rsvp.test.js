@@ -117,7 +117,32 @@ test('account disable/enable and RSVP cancellation work', { skip }, async (t) =>
     body: { active: true },
   });
   assert.equal(enabled.status, 200);
-  assert.equal((await call('POST', '/api/auth/login', { body: { email: emailA, password } })).status, 200);
+  const relogin = await call('POST', '/api/auth/login', { body: { email: emailA, password } });
+  assert.equal(relogin.status, 200);
+  const alumniToken = relogin.body.data.token;
+
+  // Alumni can add their own achievements, but cannot feature them or add to another profile.
+  const ownAchievement = await call('POST', '/api/achievements', {
+    token: alumniToken,
+    body: { profile_id: alumniA.profile_id, title: 'Self service achievement', is_featured: true },
+  });
+  assert.equal(ownAchievement.status, 201);
+  assert.equal(ownAchievement.body.data.is_featured, false);
+
+  assert.equal(
+    (await call('POST', '/api/achievements', {
+      token: alumniToken,
+      body: { profile_id: alumniB.profile_id, title: 'Other profile' },
+    })).status,
+    403
+  );
+
+  const adminAchievement = await call('POST', '/api/achievements', {
+    token: adminToken,
+    body: { profile_id: alumniA.profile_id, title: 'Admin featured', is_featured: true },
+  });
+  assert.equal(adminAchievement.status, 201);
+  assert.equal(adminAchievement.body.data.is_featured, true);
 
   const audit = await call('GET', '/api/admin/audit-log?limit=200', { token: adminToken });
   assert.equal(audit.status, 200);

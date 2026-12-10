@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import "./ProfilePage.css";
 import { CareerHistory, EducationHistory } from "./HistorySections.jsx";
 import AchievementsSection from "./AchievementsSection.jsx";
+import { imageSrc } from "./contentApi";
 
 import { apiFetch } from "./api";
 
@@ -66,7 +67,15 @@ export default function AlumniDetail() {
             <section className="profile_header_card">
               <div className="profile_header_left">
                 <div className="profile_avatar_circle crimson">
-                  <span>{initials}</span>
+                  {alum.photo_url ? (
+                    <img
+                      src={imageSrc(alum.photo_url)}
+                      alt=""
+                      style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    <span>{initials}</span>
+                  )}
                 </div>
                 <div className="profile_header_details">
                   <div className="profile_title_row">

@@ -9,7 +9,10 @@ export default function AchievementsSection({ profileId }) {
   const [version, setVersion] = useState(0);
   const [form, setForm] = useState({ title: "", description: "", achievement_date: "" });
   const [busy, setBusy] = useState(false);
-  const isAdmin = getSessionUser()?.role === "admin";
+  const sessionUser = getSessionUser();
+  const isAdmin = sessionUser?.role === "admin";
+  const isOwner = Number(sessionUser?.profile_id) === Number(profileId);
+  const canManage = isAdmin || isOwner;
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +77,7 @@ export default function AchievementsSection({ profileId }) {
     <section className="profile_info_card full_width_card" style={{ marginTop: 24 }}>
       <h2 className="card_heading">Achievements</h2>
       {error && <p className="field_error">{error}</p>}
-      {isAdmin && (
+      {canManage && (
         <form onSubmit={handleCreate} className="ach_form">
           <strong className="ach_form_title">Add an achievement</strong>
           <input

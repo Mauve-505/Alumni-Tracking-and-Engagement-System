@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { checkProfileAccess } = require('../utils/access');
 
 function validId(value) {
   return (typeof value === 'number' && Number.isInteger(value)) ||
@@ -42,13 +43,16 @@ exports.createAchievement = async (req, res) => {
     return res.status(400).json({ error: 'is_featured must be a boolean' });
   }
   try {
-    const profile = await pool.query('SELECT id FROM alumni_profiles WHERE id = $1', [profile_id]);
-    if (!profile.rows.length) return res.status(404).json({ error: 'Alumni profile not found' });
+    const access = await checkProfileAccess(profile_id, req.user);
+    if (!access.ok) return res.status(access.status).json({ error: access.error });
+
+    // Only administrators may mark an achievement as featured.
+    const featured = req.user.role === 'admin' ? is_featured : false;
     const result = await pool.query(
       `INSERT INTO achievements (profile_id, title, description, achievement_date, image_url, is_featured)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
       [profile_id, title.trim(), description?.trim() || null,
-        achievement_date || null, image_url || null, is_featured]
+        achievement_date || null, image_url || null, featured]
     );
     res.status(201).json({ data: result.rows[0] });
   } catch (err) {
