@@ -5,12 +5,28 @@ import events from './assets/events.png';
 import banner from './assets/wmsu_school_picture.jpg';
 import logo from './assets/wmsu-logo.png';
 import star from './assets/star.png';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { apiRequest } from './api';
 
 export default function App() {
   const navigate = useNavigate();
   const [active, setActive] = useState('news');
+  const [spotlight, setSpotlight] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest('/api/achievements?featured=true')
+      .then((data) => {
+        if (!cancelled) setSpotlight(data[0] || null);
+      })
+      .catch(() => {
+        if (!cancelled) setSpotlight(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="landing_page">
@@ -49,20 +65,24 @@ export default function App() {
 
         <div className="cards">
 
-<div className="card spotlight">
-  <div className="card_icon">
-    <img src={star} alt="Star" />
-  </div>
-  <h3>Alumni Spotlight</h3>
-  <p>Another WMSU alumni has achieved great success.
-    <br />
-    <b>Dr. Maria Santos • BS Biology (Class of 2012)</b>
-    <br />
-  “The hands-on field biology expeditions led by our WMSU professors instilled in me a deep respect for our local waters and biodiversity.”
-    <br />
-  Recipient of the 2026 ASEAN Science and Climate Innovation Fellowship for marine ecosystem conservation in Zamboanga Peninsula.
-  </p>
-</div>
+          {spotlight && (
+            <div className="card spotlight">
+              <div className="card_icon">
+                <img src={star} alt="Star" />
+              </div>
+              <h3>Alumni Spotlight</h3>
+              <p>
+                <b>
+                  {spotlight.first_name} {spotlight.last_name} &bull; {spotlight.college || "WMSU Alumni"}
+                  {spotlight.graduation_year ? ` (Class of ${spotlight.graduation_year})` : ""}
+                </b>
+                <br />
+                {spotlight.description || spotlight.title}
+                <br />
+                {spotlight.title}
+              </p>
+            </div>
+          )}
 
           <button
             className={`card news ${active === 'news' ? 'active' : ''}`}

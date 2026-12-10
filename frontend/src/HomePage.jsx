@@ -31,6 +31,7 @@ export default function HomePage() {
   // Groupmates: Connect this section to backend event data,
   // including event titles, dates, locations, and descriptions.
   const [eventList, setEventList] = useState([]);
+  const [spotlight, setSpotlight] = useState(null);
 
   // BACKEND CONNECTION POINT:
   // Groupmates: Connect these frontend states to the actual loading,
@@ -71,6 +72,20 @@ export default function HomePage() {
         if (!cancelled) setIsLoading(false);
       });
 
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiRequest("/api/achievements?featured=true")
+      .then((data) => {
+        if (!cancelled) setSpotlight(data[0] || null);
+      })
+      .catch(() => {
+        if (!cancelled) setSpotlight(null);
+      });
     return () => {
       cancelled = true;
     };
@@ -350,34 +365,34 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* E. ALUMNI HIGHLIGHT (GROUNDED IN EXISTING SITE DATA) */}
-        <section className="homepage_section spotlight_section">
-          <div className="spotlight_card">
-            <div className="spotlight_badge">
-              <span>Alumni Spotlight</span>
-            </div>
-            <div className="spotlight_content">
-              <h3>Dr. Maria Santos &bull; BS Biology (Class of 2012)</h3>
-              <p className="spotlight_quote">
-                &ldquo;The hands-on field biology expeditions led by our WMSU
-                professors instilled in me a deep respect for our local waters
-                and biodiversity.&rdquo;
-              </p>
-              <p className="spotlight_meta">
-                Recipient of the 2026 ASEAN Science and Climate Innovation Fellowship for marine ecosystem conservation in Zamboanga Peninsula.
-              </p>
-              <div className="spotlight_actions">
-                <button
-                  type="button"
-                  className="spotlight_link"
-                  onClick={() => navigate("/NewsAndUpdates_page")}
-                >
-                  Read full feature in News &rarr;
-                </button>
+        {spotlight && (
+          <section className="homepage_section spotlight_section">
+            <div className="spotlight_card">
+              <div className="spotlight_badge">
+                <span>Alumni Spotlight</span>
+              </div>
+              <div className="spotlight_content">
+                <h3>
+                  {spotlight.first_name} {spotlight.last_name} &bull; {spotlight.college || "WMSU Alumni"}
+                  {spotlight.graduation_year ? ` (Class of ${spotlight.graduation_year})` : ""}
+                </h3>
+                {spotlight.description && (
+                  <p className="spotlight_quote">&ldquo;{spotlight.description}&rdquo;</p>
+                )}
+                <p className="spotlight_meta">{spotlight.title}</p>
+                <div className="spotlight_actions">
+                  <button
+                    type="button"
+                    className="spotlight_link"
+                    onClick={() => navigate(`/alumni/${spotlight.profile_id}`)}
+                  >
+                    View alumni profile &rarr;
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       {/* F. FOOTER */}

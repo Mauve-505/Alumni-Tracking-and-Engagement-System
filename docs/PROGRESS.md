@@ -358,6 +358,12 @@ Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, 
 - Production verification against the deployed app: **17/17 passed** - account disable blocks token and login, re-enable restores login, RSVP count `1 → 0` on cancel, custom confirm dialogs for disable and verify, no native dialogs, mobile sidebar renders and record actions stay in the viewport.
 - Migration 007 was applied to the Render PostgreSQL database before the backend redeploy.
 
+## Final-phase spotlight cleanup
+
+- Removed the hardcoded “Dr. Maria Santos” Alumni Spotlight from both the landing page and the alumni Home page.
+- Both now render the first featured achievement from the public `GET /api/achievements?featured=true` endpoint, or hide the spotlight when there are none.
+- Verified in production: no fake spotlight text remains, the API reports 0 featured achievements, and both pages load with 0 page errors.
+
 ## Git checkpoints
 
 | Commit | Purpose |
