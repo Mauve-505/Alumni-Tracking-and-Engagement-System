@@ -188,7 +188,7 @@ exports.listEvents = async (req, res) => {
               e.agenda, e.image_url, e.target_college, e.target_batch,
               e.status, e.created_at, e.updated_at,
               ${myRsvpSelect},
-              COUNT(r.id)::int AS rsvp_count,
+              COUNT(r.id) FILTER (WHERE r.response <> 'declined')::int AS rsvp_count,
               COUNT(r.id) FILTER (WHERE r.response = 'going')::int AS going_count,
               COUNT(r.id) FILTER (WHERE r.response = 'maybe')::int AS maybe_count,
               COUNT(r.id) FILTER (WHERE r.response = 'declined')::int AS declined_count,
@@ -330,16 +330,28 @@ exports.submitRsvp = async (req, res) => {
   try {
     const event = await pool.query('SELECT id FROM events WHERE id = $1', [eventId]);
     if (!event.rows.length) return res.status(404).json({ error: 'Event not found' });
-    const result = await pool.query(
-      `INSERT INTO event_rsvps (event_id, profile_id, response)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (event_id, profile_id)
-       DO UPDATE SET response = EXCLUDED.response
-       RETURNING *`,
-      [eventId, req.user.profileId, response]
-    );
+
+    let rsvp = null;
+    if (response === 'declined') {
+      // Cancelling removes the RSVP so attendee counts go back down.
+      await pool.query(
+        'DELETE FROM event_rsvps WHERE event_id = $1 AND profile_id = $2',
+        [eventId, req.user.profileId]
+      );
+    } else {
+      const result = await pool.query(
+        `INSERT INTO event_rsvps (event_id, profile_id, response)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (event_id, profile_id)
+         DO UPDATE SET response = EXCLUDED.response
+         RETURNING *`,
+        [eventId, req.user.profileId, response]
+      );
+      rsvp = result.rows[0];
+    }
+
     const counts = await pool.query(
-      `SELECT COUNT(*)::int AS total,
+      `SELECT COUNT(*) FILTER (WHERE response <> 'declined')::int AS total,
               COUNT(*) FILTER (WHERE response = 'going')::int AS going,
               COUNT(*) FILTER (WHERE response = 'maybe')::int AS maybe,
               COUNT(*) FILTER (WHERE response = 'declined')::int AS declined,
@@ -347,7 +359,7 @@ exports.submitRsvp = async (req, res) => {
        FROM event_rsvps WHERE event_id = $1`,
       [eventId]
     );
-    res.json({ data: { rsvp: result.rows[0], counts: counts.rows[0] } });
+    res.json({ data: { rsvp, counts: counts.rows[0] } });
   } catch (err) {
     sendError(res, err);
   }

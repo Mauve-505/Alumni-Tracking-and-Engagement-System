@@ -4,6 +4,7 @@ import "./Admin.css";
 import { COLLEGES, EMPLOYMENT_STATUSES } from "../colleges.js";
 import { apiFetch } from "../api";
 import AdminSidebar from "./AdminSidebar";
+import ConfirmDialog from "../ConfirmDialog";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
@@ -21,6 +22,7 @@ export default function AdminRecords() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [confirmState, setConfirmState] = useState(null);
 
   const loadRecords = useCallback(async () => {
     const params = new URLSearchParams();
@@ -86,8 +88,17 @@ export default function AdminRecords() {
     }
   };
 
-  const deleteRecord = async (record) => {
-    if (!window.confirm(`Permanently delete ${record.first_name} ${record.last_name} and their account?`)) return;
+  const deleteRecord = (record) => {
+    setConfirmState({
+      title: "Delete alumni account?",
+      message: `Permanently delete ${record.first_name} ${record.last_name} and all of their data? This cannot be undone.`,
+      confirmLabel: "Delete",
+      danger: true,
+      onConfirm: () => performDelete(record),
+    });
+  };
+
+  const performDelete = async (record) => {
     setError("");
     try {
       const res = await apiFetch(`${API_URL}/api/admin/records/${record.id}`, {
@@ -99,6 +110,36 @@ export default function AdminRecords() {
       setRecords((rows) => rows.filter((row) => row.id !== record.id));
     } catch (err) {
       setError(err.message || "Could not delete record.");
+    }
+  };
+
+  const toggleAccess = (record) => {
+    const disabling = record.is_active;
+    setConfirmState({
+      title: disabling ? "Disable alumni account?" : "Enable alumni account?",
+      message: disabling
+        ? `${record.first_name} ${record.last_name} will be signed out and unable to log in until re-enabled. Their data is kept.`
+        : `${record.first_name} ${record.last_name} will be able to log in again.`,
+      confirmLabel: disabling ? "Disable" : "Enable",
+      danger: disabling,
+      onConfirm: () => performToggleAccess(record, !record.is_active),
+    });
+  };
+
+  const performToggleAccess = async (record, active) => {
+    setError("");
+    try {
+      const res = await apiFetch(`${API_URL}/api/admin/records/${record.id}/access`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error || "Failed to update account access.");
+      setMessage(active ? "Alumni account enabled." : "Alumni account disabled.");
+      setRecords(await loadRecords());
+    } catch (err) {
+      setError(err.message || "Could not update account access.");
     }
   };
 
@@ -133,7 +174,7 @@ export default function AdminRecords() {
           {!loading && !records.length && <p className="adm_muted">No records match these filters.</p>}
           {!loading && records.length > 0 && (
             <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+              <table className="adm_records_table" style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead><tr>{["Name", "Email", "College", "Program", "Batch", "Employment", "Status", "Actions"].map((heading) => <th key={heading} style={{ padding: 10 }}>{heading}</th>)}</tr></thead>
                 <tbody>
                   {records.map((record) => (
@@ -144,9 +185,15 @@ export default function AdminRecords() {
                       <td style={{ padding: 10 }}>{record.program || "—"}</td>
                       <td style={{ padding: 10 }}>{record.graduation_year || "—"}</td>
                       <td style={{ padding: 10 }}>{record.employment_status || "—"}</td>
-                      <td style={{ padding: 10 }}>{record.status}</td>
+                      <td style={{ padding: 10 }}>
+                        {record.status}
+                        {record.is_active === false && <span className="adm_pill disabled" style={{ marginLeft: 6 }}>Disabled</span>}
+                      </td>
                       <td style={{ padding: 10, whiteSpace: "nowrap" }}>
                         <button className="adm_btn" type="button" onClick={() => { setMessage(""); setEditing({ ...record }); }}>Edit</button>{" "}
+                        <button className="adm_btn" type="button" onClick={() => toggleAccess(record)}>
+                          {record.is_active === false ? "Enable" : "Disable"}
+                        </button>{" "}
                         <button className="adm_btn danger" type="button" onClick={() => deleteRecord(record)}>Delete</button>{" "}
                         <Link className="adm_btn" to={`/alumni/${record.id}`}>View</Link>
                       </td>
@@ -176,6 +223,20 @@ export default function AdminRecords() {
           </form>
         )}
       </main>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title}
+        message={confirmState?.message}
+        confirmLabel={confirmState?.confirmLabel}
+        danger={confirmState?.danger}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={async () => {
+          const action = confirmState?.onConfirm;
+          setConfirmState(null);
+          if (action) await action();
+        }}
+      />
     </div>
   );
 }

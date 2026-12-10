@@ -240,7 +240,7 @@ exports.getRecords = async (req, res) => {
       }
     }
     const result = await pool.query(
-      `SELECT p.id, p.user_id, u.email, p.first_name, p.last_name, p.college,
+      `SELECT p.id, p.user_id, u.email, u.is_active, p.first_name, p.last_name, p.college,
               p.program, p.graduation_year, p.employment_status, p.phone,
               p.status, p.created_at
        FROM alumni_profiles p JOIN users u ON u.id = p.user_id
@@ -255,8 +255,7 @@ exports.getRecords = async (req, res) => {
   }
 };
 
-exports.deleteRecord = async (req, res) => {
-  const { id } = req.params;
+exports.deleteRecord = async (req, res) => {  const { id } = req.params;
   if (!/^\d+$/.test(String(id))) return res.status(400).json({ error: 'Invalid profile id' });
   try {
     const client = await pool.connect();
@@ -284,6 +283,46 @@ exports.deleteRecord = async (req, res) => {
     } finally {
       client.release();
     }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// PATCH /api/admin/records/:id/access   body: { active: boolean }
+// Disabling revokes existing sessions; the account and all of its data remain.
+exports.setAccountAccess = async (req, res) => {
+  const { id } = req.params;
+  const { active } = req.body;
+  if (!/^\d+$/.test(String(id))) return res.status(400).json({ error: 'Invalid profile id' });
+
+  try {
+    const target = await pool.query(
+      `SELECT u.id FROM alumni_profiles p
+       JOIN users u ON u.id = p.user_id
+       WHERE p.id = $1 AND u.role = 'alumni'`,
+      [id]
+    );
+    if (!target.rows.length) return res.status(404).json({ error: 'Alumni record not found' });
+
+    const userId = target.rows[0].id;
+    const result = await pool.query(
+      `UPDATE users SET
+         is_active = $1,
+         token_version = token_version + CASE WHEN $1 THEN 0 ELSE 1 END
+       WHERE id = $2
+       RETURNING id, is_active`,
+      [active, userId]
+    );
+
+    await logAction(
+      req.user.id,
+      active ? 'account_enabled' : 'account_disabled',
+      'user',
+      userId,
+      { profile_id: Number(id) }
+    );
+    res.json({ data: result.rows[0] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

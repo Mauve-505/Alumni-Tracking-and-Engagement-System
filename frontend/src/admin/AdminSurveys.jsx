@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import "./Admin.css";
 import { apiFetch } from "../api";
 import AdminSidebar from "./AdminSidebar";
+import ConfirmDialog from "../ConfirmDialog";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 const EMPTY_QUESTION = { question_text: "", question_type: "single_choice", options: "", is_required: true };
@@ -30,6 +31,8 @@ export default function AdminSurveys() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [censusSubmissions, setCensusSubmissions] = useState([]);
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [reviewNote, setReviewNote] = useState("");
 
   const loadSurveys = useCallback(async () => {
     const data = await request('/api/surveys');
@@ -111,10 +114,16 @@ export default function AdminSurveys() {
     }
   };
 
-  const reviewCensus = async (submission, action) => {
-    const note = action === "reject"
-      ? window.prompt("Reason for rejection (optional):") || ""
-      : "";
+  const reviewCensus = (submission, action) => {
+    setReviewNote("");
+    setReviewTarget({ submission, action });
+  };
+
+  const performCensusReview = async () => {
+    if (!reviewTarget) return;
+    const { submission, action } = reviewTarget;
+    const note = action === "reject" ? reviewNote.trim() : "";
+    setReviewTarget(null);
     setBusy(true);
     setError("");
     setMessage("");
@@ -252,6 +261,29 @@ export default function AdminSurveys() {
           </ul>
         </section>
       </main>
+
+      <ConfirmDialog
+        open={Boolean(reviewTarget)}
+        title={reviewTarget?.action === "apply" ? "Apply census to profile?" : "Reject census submission?"}
+        message={
+          reviewTarget?.action === "apply"
+            ? "This will update the alumni profile with the submitted census values."
+            : "The submission will be marked rejected. You can add an optional reason."
+        }
+        confirmLabel={reviewTarget?.action === "apply" ? "Apply" : "Reject"}
+        danger={reviewTarget?.action === "reject"}
+        onCancel={() => setReviewTarget(null)}
+        onConfirm={performCensusReview}
+      >
+        {reviewTarget?.action === "reject" && (
+          <textarea
+            rows={3}
+            value={reviewNote}
+            onChange={(e) => setReviewNote(e.target.value)}
+            placeholder="Reason for rejection (optional)"
+          />
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

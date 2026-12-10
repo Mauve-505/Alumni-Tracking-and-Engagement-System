@@ -26,7 +26,7 @@ async function loadUser(token) {
   }
 
   const result = await pool.query(
-    `SELECT u.id, u.email, u.role, u.token_version,
+    `SELECT u.id, u.email, u.role, u.token_version, u.is_active,
             p.id AS profile_id, p.status AS profile_status
      FROM users u
      LEFT JOIN alumni_profiles p ON p.user_id = u.id
@@ -36,6 +36,9 @@ async function loadUser(token) {
   if (result.rows.length === 0) throw unauthorized('Unknown user');
 
   const user = result.rows[0];
+  if (!user.is_active) {
+    throw Object.assign(new Error('This account has been disabled'), { status: 403 });
+  }
   if (user.token_version !== payload.token_version) {
     throw unauthorized('Session has been revoked');
   }

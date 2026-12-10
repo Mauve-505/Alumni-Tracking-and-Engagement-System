@@ -9,6 +9,7 @@ CREATE TABLE users (
   password_hash VARCHAR(255) NOT NULL,
   role VARCHAR(10) NOT NULL DEFAULT 'alumni' CHECK (role IN ('alumni', 'admin')),
   token_version INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT NOW()
 );
 

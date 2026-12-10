@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import "./HistorySections.css";
 import { apiFetch, getSessionUser } from "./api";
+import ConfirmDialog from "./ConfirmDialog";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
@@ -68,6 +69,7 @@ function RecordSection({ title, path, fields, profileId, canEdit, emptyText, ren
   const [editingId, setEditingId] = useState(null); // null | "new" | record id
   const [form, setForm] = useState(blankForm(fields));
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [version, setVersion] = useState(0);
   const [institutions, setInstitutions] = useState([]);
   const hasInstitutionField = fields.some((f) => f.type === "institution");
@@ -183,8 +185,10 @@ function RecordSection({ title, path, fields, profileId, canEdit, emptyText, ren
     }
   };
 
-  const handleDelete = async (item) => {
-    if (!window.confirm("Delete this record?")) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    const item = deleteTarget;
+    setDeleteTarget(null);
     try {
       await request(`${API_URL}/api/${path}/${item.id}`, { method: "DELETE" });
       setVersion((v) => v + 1);
@@ -311,7 +315,7 @@ function RecordSection({ title, path, fields, profileId, canEdit, emptyText, ren
                   <button type="button" className="hist_btn" onClick={() => startEdit(item)}>
                     Edit
                   </button>
-                  <button type="button" className="hist_btn hist_btn_danger" onClick={() => handleDelete(item)}>
+                  <button type="button" className="hist_btn hist_btn_danger" onClick={() => setDeleteTarget(item)}>
                     Delete
                   </button>
                 </div>
@@ -320,6 +324,15 @@ function RecordSection({ title, path, fields, profileId, canEdit, emptyText, ren
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete this record?"
+        message="This will permanently remove the selected record."
+        confirmLabel="Delete"
+        danger
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      />
     </section>
   );
 }

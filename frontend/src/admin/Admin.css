@@ -47,7 +47,7 @@
 .adm_sidebar_link.active { background: var(--crimson); color: #fff; }
 .adm_sidebar_exit { margin-top: auto; color: #fca5a5; }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .adm_page { flex-direction: column; }
   .adm_sidebar {
     position: static;
@@ -118,6 +118,16 @@
 }
 .adm_audit_table td { padding: 10px; border-top: 1px solid #eef0f4; vertical-align: top; }
 .adm_audit_table code { font-size: 12px; word-break: break-word; }
+
+@media (max-width: 760px) {
+  .adm_records_table th:last-child,
+  .adm_records_table td:last-child {
+    position: sticky;
+    right: 0;
+    background: #fff;
+    box-shadow: -6px 0 8px rgba(0, 0, 0, 0.06);
+  }
+}
 .adm_list, .adm_links { list-style: none; margin: 0; padding: 0; }
 .adm_list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eef0f4; flex-wrap: wrap; }
 .adm_list li:first-child { border-top: none; }
@@ -130,6 +140,7 @@
 .adm_pill { font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 10px; text-transform: capitalize; }
 .adm_pill.verified { background: #d4edda; color: #155724; }
 .adm_pill.pending { background: #fff3cd; color: #856404; }
+.adm_pill.disabled { background: #e2e8f0; color: #475569; }
 
 .adm_bars { display: flex; flex-direction: column; gap: 10px; }
 .adm_bar_row { display: grid; grid-template-columns: 52px 1fr 32px; align-items: center; gap: 12px; }

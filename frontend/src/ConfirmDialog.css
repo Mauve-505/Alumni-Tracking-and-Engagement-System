@@ -1,0 +1,88 @@
+.confirm_backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 45, 80, 0.55);
+}
+
+.confirm_card {
+  width: min(440px, 100%);
+  padding: 22px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.confirm_card h3 {
+  margin: 0 0 8px;
+  color: #102d50;
+  font-size: 19px;
+}
+
+.confirm_card p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.confirm_actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.confirm_card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid #d5d9e0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.confirm_card textarea:focus {
+  outline: none;
+  border-color: #a51f2b;
+  box-shadow: 0 0 0 3px rgba(165, 31, 43, 0.12);
+}
+
+.confirm_cancel,
+.confirm_ok {
+  padding: 9px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm_cancel {
+  background: #fff;
+  border: 1px solid #d5d9e0;
+  color: #334155;
+}
+
+.confirm_ok {
+  background: #a51f2b;
+  border: 1px solid #a51f2b;
+  color: #fff;
+}
+
+.confirm_ok.danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.confirm_cancel:disabled,
+.confirm_ok:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

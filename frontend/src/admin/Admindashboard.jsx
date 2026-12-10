@@ -5,6 +5,7 @@ import "./Admin.css";
 import { COLLEGES, employmentLabel } from "../colleges.js";
 import { apiFetch } from "../api";
 import AdminSidebar from "./AdminSidebar";
+import ConfirmDialog from "../ConfirmDialog";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
 
@@ -27,6 +28,7 @@ export default function AdminVerificationPage() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [nameFilter, setNameFilter] = useState("");
   const [collegeFilter, setCollegeFilter] = useState("");
+  const [confirmState, setConfirmState] = useState(null);
 
   const requestKey = `${tab}|${nameFilter}|${collegeFilter}`;
   const loading = loadedKey !== requestKey;
@@ -81,11 +83,19 @@ export default function AdminVerificationPage() {
     setRejectingId(null);
   };
 
-  const changeStatus = async (alum, status, why) => {
+  const changeStatus = (alum, status, why) => {
     const action =
       status === "verified" ? "Verify" : status === "rejected" ? "Reject" : "Revoke verification for";
-    if (!window.confirm(`${action} ${alum.first_name} ${alum.last_name}?`)) return;
+    setConfirmState({
+      title: `${action} alumni?`,
+      message: `${action} ${alum.first_name} ${alum.last_name}?`,
+      confirmLabel: action,
+      danger: status !== "verified",
+      onConfirm: () => performStatusChange(alum, status, why),
+    });
+  };
 
+  const performStatusChange = async (alum, status, why) => {
     setBusyId(alum.id);
     setError(null);
     setMessage(null);
@@ -125,9 +135,17 @@ export default function AdminVerificationPage() {
     setSelected((prev) => (prev.length === rows.length ? [] : rows.map((r) => r.id)));
   };
 
-  const verifySelected = async () => {
+  const verifySelected = () => {
     if (selected.length === 0) return;
-    if (!window.confirm(`Verify ${selected.length} selected profile(s)?`)) return;
+    setConfirmState({
+      title: "Verify selected alumni?",
+      message: `Verify ${selected.length} selected profile(s)?`,
+      confirmLabel: "Verify",
+      onConfirm: () => performBulkVerify(),
+    });
+  };
+
+  const performBulkVerify = async () => {
     setBulkBusy(true);
     setError(null);
     setMessage(null);
@@ -345,6 +363,20 @@ export default function AdminVerificationPage() {
           ))}
         </div>
       </main>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title}
+        message={confirmState?.message}
+        confirmLabel={confirmState?.confirmLabel}
+        danger={confirmState?.danger}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={async () => {
+          const action = confirmState?.onConfirm;
+          setConfirmState(null);
+          if (action) await action();
+        }}
+      />
     </div>
   );
 }

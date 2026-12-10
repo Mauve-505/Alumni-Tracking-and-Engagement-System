@@ -253,6 +253,10 @@ const bulkVerify = z.object({
 const deleteRecord = z.object({
 });
 
+const accountAccess = z.object({
+  active: z.boolean(),
+});
+
 module.exports = {
   register,
   login,
@@ -277,4 +281,5 @@ module.exports = {
   setStatus,
   bulkVerify,
   deleteRecord,
+  accountAccess,
 };
