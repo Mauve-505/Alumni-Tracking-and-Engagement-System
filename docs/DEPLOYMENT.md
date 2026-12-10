@@ -66,6 +66,110 @@ docker compose up -d
 
 Open `http://localhost:8080` for the local compose topology.
 
+## Render + Vercel (free-tier deployment)
+
+Target topology:
+
+```text
+Vercel (React static build) ──HTTPS──> Render Web Service (Express API) ──> Render PostgreSQL
+                                              └─ uploads (ephemeral on the free plan)
+```
+
+`render.yaml` defines the Render database and backend service. `frontend/vercel.json` provides the SPA rewrite so deep links such as `/admin/records` work after refresh.
+
+### 1. Push the repository
+
+Both platforms deploy from GitHub. The branch must contain `render.yaml`, `frontend/vercel.json`, and the latest backend fixes.
+
+### 2. Create the Render resources
+
+Option A - Blueprint:
+
+1. Render Dashboard → **New → Blueprint**.
+2. Connect the GitHub repository.
+3. Render reads `render.yaml` and proposes `alumlink-db` and `alumlink-api`.
+4. Set `CORS_ORIGIN` when prompted (temporarily `http://localhost:5173`; change it to the Vercel URL in step 4).
+5. Apply the blueprint.
+
+Option B - manual:
+
+1. **New → PostgreSQL**, create a database (name `alumlink`).
+2. **New → Web Service**, connect the repository, root directory `backend`.
+   - Build command: `npm ci`
+   - Start command: `npm start`
+   - Health check path: `/api/health`
+3. Add the environment variables below.
+
+Required backend variable **names** (values come from the dashboards):
+
+| Name | Source |
+|---|---|
+| `DATABASE_URL` | Render PostgreSQL internal connection string |
+| `JWT_SECRET` | Long random value (Render can generate it) |
+| `CORS_ORIGIN` | Exact Vercel production origin, e.g. `https://your-app.vercel.app` |
+| `TRUST_PROXY` | `1` |
+| `NODE_ENV` | `production` |
+| `PORT` | Provided automatically by Render |
+| `UPLOAD_DIR` | Optional; defaults to `backend/uploads` (ephemeral) |
+
+Optional limits: `RATE_LIMIT_API_MAX`, `RATE_LIMIT_AUTH_MAX`, `RATE_LIMIT_UPLOAD_MAX`, `UPLOAD_QUOTA_BYTES`.
+
+### 3. Initialize the database and admin
+
+In Render → `alumlink-api` → **Shell**:
+
+```bash
+# Brand-new Render database:
+npm run db:setup
+
+# Existing database with data:
+npm run db:migrate
+
+# First administrator (use your own values):
+ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD='a-strong-password' npm run admin:create
+```
+
+`db:setup` marks all migrations as applied because `schema.sql` already contains the full schema. `db:migrate` is the safe choice for an existing database. Never run `db:setup` over an existing schema.
+
+### 4. Deploy the frontend on Vercel
+
+1. Vercel → **Add New → Project** → import the repository.
+2. Root directory: `frontend`.
+3. Framework preset: **Vite**.
+4. Build command: `npm run build`; output directory: `dist`.
+5. Environment variable:
+
+| Name | Value |
+|---|---|
+| `VITE_API_URL` | `https://<your-render-service>.onrender.com` |
+
+`VITE_API_URL` is public by nature (it is embedded in the browser bundle). Do not put secrets in Vercel frontend variables.
+
+6. Deploy, then copy the production Vercel URL.
+
+### 5. Connect the two origins
+
+1. Render → `alumlink-api` → Environment → set `CORS_ORIGIN` to the exact Vercel URL (no trailing slash).
+2. Redeploy the backend.
+3. Confirm the browser request from Vercel to Render succeeds with no CORS error.
+
+### 6. Production smoke test
+
+```text
+GET  https://<render-service>.onrender.com/api/health     → {"status":"ok"}
+POST https://<render-service>.onrender.com/api/auth/login → 200 with a token
+GET  https://<vercel-app>.vercel.app/                     → frontend loads
+```
+
+Then log in, open the directory, verify an alumni, create a post, RSVP to an event, answer a survey and submit a census.
+
+### Free-tier limitations
+
+- Render free web services **spin down** when idle; the first request can take about 50 seconds. Warm the service before a defense.
+- Render free services have an **ephemeral filesystem**. Uploaded photos and certificates are lost on restart or redeploy unless you add object storage, a paid persistent disk, or database-backed file storage.
+- Free PostgreSQL plans may have usage limits or expiry; verify the current policy in Render.
+- No custom domain is required for the defense.
+
 ## HTTPS
 
 Terminate TLS at a reverse proxy (Caddy, Traefik or nginx) in front of the frontend container.
@@ -128,5 +232,6 @@ Keep encrypted off-host backups and perform a restore drill before the defense. 
 
 - Docker image builds and `docker compose up` (Docker unavailable during development).
 - GitHub Actions workflow execution.
+- Render Blueprint creation and Vercel project deployment (no account access in the development environment).
 - TLS termination and a real domain.
 - Restore drill on a real backup.

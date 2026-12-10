@@ -322,6 +322,19 @@ Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, 
 - **Duplicate mobile header removed:** the Events and News pages rendered a second sticky header containing only a menu button, on top of the global navbar. Removed from both pages along with its now-unused state/imports.
 - Verified in Chrome at 414x896: no duplicate header, hero still renders, zero horizontally overflowing elements; census gate shown and form hidden for anonymous users.
 
+## Production deployment preparation (Render + Vercel)
+
+- Added `render.yaml` (Render PostgreSQL + Express web service) and `frontend/vercel.json` (SPA rewrite for deep links).
+- Backend now binds explicitly to `0.0.0.0` so Render can route to it.
+- `docs/DEPLOYMENT.md` now contains the full Render + Vercel runbook: environment variable names, database initialization, admin bootstrap, CORS ordering, smoke tests and free-tier limitations.
+- Local validation (**not** a production deployment):
+  - Backend test suite against a disposable PostgreSQL database: 10/10 passed.
+  - Production-mode server (`NODE_ENV=production`, `PORT=5060`, `TRUST_PROXY=1`): `/api/health` returned `ok`; admin login returned role `admin` with a token.
+  - Frontend ESLint and production build: passed.
+- Security checks: only `.env.example` files are tracked; no JWT or database secrets appear in tracked source or frontend code; CORS is exact-origin; protected endpoints are covered by authorization tests; API errors are generic in production.
+- **Blocked:** this environment has no Vercel or Render CLI, API credentials, or dashboard access. No production services, URLs or database were created. The owner must connect the GitHub repository in both dashboards using the documented steps.
+- Known free-tier limitation: Render's filesystem is ephemeral, so uploads need object storage, a paid persistent disk, or database-backed storage.
+
 ## Git checkpoints
 
 | Commit | Purpose |

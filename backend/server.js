@@ -16,7 +16,7 @@ const PORT = config.port;
 pool.query('SELECT NOW()')
   .then(() => {
     console.log('Database connected');
-    const server = app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+    const server = app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
 
     const shutdown = (signal) => {
       console.log(`${signal} received, shutting down`);
