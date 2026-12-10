@@ -361,8 +361,9 @@ Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, 
 ## Final-phase spotlight cleanup
 
 - Removed the hardcoded “Dr. Maria Santos” Alumni Spotlight from both the landing page and the alumni Home page.
-- Both now render the first featured achievement from the public `GET /api/achievements?featured=true` endpoint, or hide the spotlight when there are none.
-- Verified in production: no fake spotlight text remains, the API reports 0 featured achievements, and both pages load with 0 page errors.
+- The Spotlight now uses the most recent **featured news post** (`posts.featured`) from `GET /api/posts`; it hides when no post is featured.
+- Moved the Home-page Spotlight to the first content section, above Latest News. It remains the first highlight card on the landing page.
+- Verified in production with a temporary featured post: landing shows it as the first card; Home Spotlight is above Latest News (`top 548` vs `805`); 0 page errors. The temporary post was removed afterward.
 
 ## Git checkpoints
 

@@ -62,6 +62,7 @@ export default function HomePage() {
           };
         }));
         setLoadError(null);
+        setSpotlight(posts.find((post) => post.featured) || null);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -72,20 +73,6 @@ export default function HomePage() {
         if (!cancelled) setIsLoading(false);
       });
 
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    apiRequest("/api/achievements?featured=true")
-      .then((data) => {
-        if (!cancelled) setSpotlight(data[0] || null);
-      })
-      .catch(() => {
-        if (!cancelled) setSpotlight(null);
-      });
     return () => {
       cancelled = true;
     };
@@ -167,6 +154,36 @@ export default function HomePage() {
 
       {/* MAIN CONTENT WRAPPER */}
       <main className="homepage_main">
+        {spotlight && (
+          <section className="homepage_section spotlight_section">
+            <div className="spotlight_card">
+              <div className="spotlight_badge">
+                <span>Alumni Spotlight</span>
+              </div>
+              <div className="spotlight_content">
+                <h3>{spotlight.title}</h3>
+                {spotlight.content && (
+                  <p className="spotlight_quote">{spotlight.content}</p>
+                )}
+                <p className="spotlight_meta">
+                  {spotlight.author_email || "WMSU Alumni Affairs"}
+                  {spotlight.published_at
+                    ? ` • ${new Date(spotlight.published_at).toLocaleDateString()}`
+                    : ""}
+                </p>
+                <div className="spotlight_actions">
+                  <button
+                    type="button"
+                    className="spotlight_link"
+                    onClick={() => navigate("/NewsAndUpdates_page")}
+                  >
+                    Read full story &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
         {isLoading && (
           <div className="homepage_status_box">
             <p>Loading alumni portal data...</p>
@@ -365,34 +382,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {spotlight && (
-          <section className="homepage_section spotlight_section">
-            <div className="spotlight_card">
-              <div className="spotlight_badge">
-                <span>Alumni Spotlight</span>
-              </div>
-              <div className="spotlight_content">
-                <h3>
-                  {spotlight.first_name} {spotlight.last_name} &bull; {spotlight.college || "WMSU Alumni"}
-                  {spotlight.graduation_year ? ` (Class of ${spotlight.graduation_year})` : ""}
-                </h3>
-                {spotlight.description && (
-                  <p className="spotlight_quote">&ldquo;{spotlight.description}&rdquo;</p>
-                )}
-                <p className="spotlight_meta">{spotlight.title}</p>
-                <div className="spotlight_actions">
-                  <button
-                    type="button"
-                    className="spotlight_link"
-                    onClick={() => navigate(`/alumni/${spotlight.profile_id}`)}
-                  >
-                    View alumni profile &rarr;
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
       </main>
 
       {/* F. FOOTER */}

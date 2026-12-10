@@ -16,9 +16,9 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    apiRequest('/api/achievements?featured=true')
+    apiRequest('/api/posts')
       .then((data) => {
-        if (!cancelled) setSpotlight(data[0] || null);
+        if (!cancelled) setSpotlight(data.find((post) => post.featured) || null);
       })
       .catch(() => {
         if (!cancelled) setSpotlight(null);
@@ -72,14 +72,13 @@ export default function App() {
               </div>
               <h3>Alumni Spotlight</h3>
               <p>
-                <b>
-                  {spotlight.first_name} {spotlight.last_name} &bull; {spotlight.college || "WMSU Alumni"}
-                  {spotlight.graduation_year ? ` (Class of ${spotlight.graduation_year})` : ""}
-                </b>
+                <b>{spotlight.title}</b>
                 <br />
-                {spotlight.description || spotlight.title}
+                {spotlight.content
+                  ? `${spotlight.content.slice(0, 180)}${spotlight.content.length > 180 ? "..." : ""}`
+                  : ""}
                 <br />
-                {spotlight.title}
+                {spotlight.author_email || "WMSU Alumni Affairs"}
               </p>
             </div>
           )}
