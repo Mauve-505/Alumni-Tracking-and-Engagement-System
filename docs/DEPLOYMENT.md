@@ -228,10 +228,22 @@ Keep encrypted off-host backups and perform a restore drill before the defense. 
 - [ ] No `.env` file or secret is committed (`git status` clean).
 - [ ] Migration tested on a restored production-like copy.
 
+## Current deployment (2026-12-10)
+
+| Component | URL / status |
+|---|---|
+| Frontend (Vercel) | `https://alumlink-frontend-kappa.vercel.app` |
+| Backend (Render) | `https://alumlink-api.onrender.com` |
+| Database | Render PostgreSQL (external connection string, SSL required) |
+| Admin | Created; credentials are kept outside the repository |
+
+Verified in production: health endpoint, 54 institutions, empty posts/events, admin login, admin sidebar, audit-log page, direct URL navigation and CORS from the Vercel origin.
+
+`CORS_ORIGIN` must match the Vercel origin **exactly**, with no trailing slash.
+
 ## Not yet verified
 
 - Docker image builds and `docker compose up` (Docker unavailable during development).
 - GitHub Actions workflow execution.
-- Render Blueprint creation and Vercel project deployment (no account access in the development environment).
 - TLS termination and a real domain.
 - Restore drill on a real backup.

@@ -335,6 +335,16 @@ Verification (Chrome): 6/6 checks passed - image loaded, sidebar links present, 
 - **Blocked:** this environment has no Vercel or Render CLI, API credentials, or dashboard access. No production services, URLs or database were created. The owner must connect the GitHub repository in both dashboards using the documented steps.
 - Known free-tier limitation: Render's filesystem is ephemeral, so uploads need object storage, a paid persistent disk, or database-backed storage.
 
+## Production deployment (Vercel + Render)
+
+- Frontend deployed to Vercel: `https://alumlink-frontend-kappa.vercel.app`.
+- Backend deployed to Render: `https://alumlink-api.onrender.com`.
+- Render PostgreSQL schema initialized with `db:setup`; first administrator created.
+- `CORS_ORIGIN` corrected to the exact Vercel origin (a trailing slash caused a `403 Origin not allowed`).
+- Raw `alert()` errors on login/registration replaced with inline, human-readable banners; network failures now read "Unable to reach the server..." instead of "Failed to fetch".
+- Production smoke test (Chrome): 9/9 passed - inline error with no browser alert, admin login, admin sidebar, direct `/admin/records` navigation, directory, audit log, no page errors, no non-aborted network failures.
+- Known limitations: Render free filesystem is ephemeral for uploads; free services spin down when idle. The database password was shared in chat during setup and should be rotated.
+
 ## Git checkpoints
 
 | Commit | Purpose |

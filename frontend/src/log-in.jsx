@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './log-in.css';
 import building from './assets/wmsu-building.png';
-import { saveSession } from './api';
+import { saveSession, friendlyErrorMessage } from './api';
 
 const API_URL =
   import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
@@ -47,9 +47,11 @@ function App() {
   const [credentials, setCredentials] = useState(EMPTY_CREDENTIALS);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
   const navigate = useNavigate();
 
   const updateField = (field) => (e) => {
+    setFormError('');
     setCredentials((prev) => ({
       ...prev,
       [field]: e.target.value,
@@ -62,6 +64,7 @@ function App() {
     if (isSubmitting) return;
 
     setIsSubmitting(true);
+    setFormError('');
 
     try {
       const { token, ...sessionUser } = await loginRequest(credentials);
@@ -71,8 +74,8 @@ function App() {
       // Redirect to the Homepage on successful login
       navigate(sessionUser.role === 'admin' ? '/admin' : '/home');
     } catch (err) {
-      // Do not redirect when login fails; present error feedback
-      alert(err.message || 'Unable to log in.');
+      // Do not redirect when login fails; present inline error feedback
+      setFormError(friendlyErrorMessage(err, 'Unable to log in.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -123,6 +126,12 @@ function App() {
               {showPassword ? 'Hide' : 'Show'}
             </button>
           </div>
+
+          {formError && (
+            <div className="login_form_error" role="alert">
+              {formError}
+            </div>
+          )}
 
           <button
             type="submit"

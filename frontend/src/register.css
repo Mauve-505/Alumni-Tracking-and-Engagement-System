@@ -78,6 +78,16 @@ body {
     color: #666;
   }
 
+  .register_error {
+    margin: 0 0 4px;
+    padding: 10px 14px;
+    border: 1px solid #f5c2c7;
+    border-radius: 8px;
+    background: #fde8ea;
+    color: #7f1722;
+    font-size: 14px;
+  }
+
   form {
     display: flex;
     flex-direction: column;

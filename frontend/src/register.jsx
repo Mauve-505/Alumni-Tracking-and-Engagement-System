@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './register.css';
 import { COLLEGES as COLLEGE_DEPARTMENTS } from './colleges.js';
-import { apiFetch } from './api.js';
+import { apiFetch, friendlyErrorMessage } from './api.js';
 
 const COUNTRY_CODES = [
   { code: '+63', label: 'PH +63' },
@@ -84,6 +84,7 @@ function App() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [countryCode, setCountryCode] = useState('+63');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -102,6 +103,7 @@ function App() {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
+    setFormError('');
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -113,8 +115,10 @@ function App() {
 
     if (isSubmitting) return;
 
+    setFormError('');
+
     if (formData.password !== formData.confirmPassword) {
-      alert('Passwords do not match.');
+      setFormError('Passwords do not match.');
       return;
     }
 
@@ -150,7 +154,7 @@ function App() {
 
       navigate('/phase2register');
     } catch (err) {
-      alert(err.message || 'Registration failed.');
+      setFormError(friendlyErrorMessage(err, 'Registration failed.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -165,6 +169,11 @@ function App() {
         <p>Create your alumni account. Connecting Alumni, Building Futures.</p>
 
         <form onSubmit={handleSubmit}>
+          {formError && (
+            <div className="register_error" role="alert">
+              {formError}
+            </div>
+          )}
           <div className="name-row">
             <label>
               First name

@@ -62,3 +62,12 @@ export async function apiRequest(path, options = {}) {
   if (!response.ok) throw new Error(result.error || "Request failed.");
   return result.data;
 }
+
+// Turns raw browser/network failures into a message users can understand.
+export function friendlyErrorMessage(err, fallback = "Something went wrong.") {
+  const message = err?.message || fallback;
+  if (/failed to fetch|networkerror|load failed/i.test(message)) {
+    return "Unable to reach the server. Please check your connection and try again.";
+  }
+  return message;
+}
